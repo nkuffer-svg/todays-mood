@@ -23,7 +23,7 @@ Pixel 8 Pro
         └─► Apps Script (Web App) ──► Google Sheet (données)
                                    ├─► Google Drive (photos)
                                    ├─► API Netatmo (station de la maison, version 5)
-                                   └─► ntfy.sh (notifications, version 6) ──► app ntfy du Pixel
+                                   └─► API Telegram (notifications, version 6) ──► bot Telegram du Pixel
 ```
 
 ### Front (dossier racine du dépôt)
@@ -67,13 +67,13 @@ Pixel 8 Pro
 
 ### Notifications taquines (version 6)
 
-- **Mécanique** : tout se passe côté Apps Script, dans un **second fichier `Notifications.gs`** (à côté de `Code.gs`, même projet). La fonction `installerNotifications` (à lancer une fois depuis l'éditeur) crée un **canal secret** `todaysmood-` + 16 caractères aléatoires, rangé dans les Propriétés du script (`NTFY_CANAL`, **jamais dans le dépôt**, jamais renvoyé en entier à l'app), installe un **déclencheur toutes les 30 minutes** sur `moteurNotifications` (relançable sans doublon) et envoie un message de bienvenue. L'utilisateur s'abonne à ce canal dans l'app Android **ntfy** (serveur ntfy.sh). `afficherCanal` réaffiche le nom ; `testerToutesLesNotifications` envoie un exemple de chaque type.
-- **Compte ntfy.sh** : sans compte, ntfy.sh limite par adresse IP et les IP de Google Apps Script sont partagées → erreur 429. Un compte gratuit ntfy.sh et son jeton d'accès (`tk_…`) rangé dans la Propriété du script `NTFY_JETON` (en-tête `Authorization: Bearer`) font compter les envois sur le compte. Sur 429 : 2 nouveaux essais (3 s, 8 s) ; un envoi raté n'est pas noté au journal et sera retenté au passage suivant. Le message de bienvenue de l'installation ne bloque jamais l'installation.
-- **Envoi** : POST JSON sur `https://ntfy.sh/` (`topic`, `title`, `message`, `tags`, `priority`, `icon` = icône de l'app, `click` = adresse de l'app + `?onglet=…`). L'adresse de l'app est envoyée par l'app elle-même dans le réglage partagé `adresseApp` (repli : l'adresse GitHub Pages du README). L'app, ouverte avec `?onglet=matin|journee|soir|whatsup|perso`, va directement sur cet onglet (Perso demande l'empreinte).
+- **Mécanique** : tout se passe côté Apps Script, dans un **second fichier `Notifications.gs`** (à côté de `Code.gs`, même projet). Envoi par un **bot Telegram personnel** (créé avec @BotFather) : son jeton dans la Propriété du script `TELEGRAM_JETON` (rangée par l'utilisateur lui-même, **jamais dans le dépôt** ni dans la conversation), l'identifiant de la conversation dans `TELEGRAM_CHAT`. La fonction `installerNotifications` (à lancer une fois depuis l'éditeur, après avoir écrit « /start » au bot) retrouve la conversation privée la plus récente avec `getUpdates`, installe un **déclencheur toutes les 30 minutes** sur `moteurNotifications` (relançable sans doublon) et envoie un message de bienvenue (qui ne bloque jamais l'installation). `testerToutesLesNotifications` envoie un exemple de chaque type.
+- **Pourquoi pas ntfy** : essayé d'abord ; ntfy.sh limite les envois par adresse IP (compte gratuit compris) et les IP de Google Apps Script, partagées, épuisent cette limite → erreur 429 systématique. Telegram accepte les envois depuis Google.
+- **Envoi** : `sendMessage` (HTML : titre en gras, puis le texte), avec un bouton « Ouvrir Today's Mood » (`inline_keyboard`, URL = adresse de l'app + `?onglet=…`). Sur 429, nouveaux essais selon `retry_after` ; messages d'erreur clairs pour un jeton faux (401/404) ou un bot pas démarré (403). Un envoi raté n'est pas noté au journal : il est retenté au passage suivant. L'adresse de l'app est envoyée par l'app elle-même dans le réglage partagé `adresseApp` (repli : l'adresse GitHub Pages du README). L'app, ouverte avec `?onglet=matin|journee|soir|whatsup|perso`, va directement sur cet onglet (Perso demande l'empreinte).
 - **Moteur de règles** (`executerMoteur_`) : lit le Sheet (fiches, marches, tentations, défis, bois, réglages), Netatmo (vent actuel de l'anémomètre, `dashboard_data`) et Open-Meteo (vent actuel en secours, prévisions du jour), au lieu fixe des Réglages (sinon Lavaux) — le GPS n'existe pas côté serveur. Jour de la fiche selon l'heure de bascule.
 - **Journal** : onglet `Notifications` (date, heure, type, texte), lu pour éviter les doublons. Types écrits : `eau 11 h` / `eau 15 h` / `eau 18 h`, `defi`, `defi victoire AAAA-MM`, `bise`, `becane`, `bois <période>`, `love`, `serie`, et `test …` pour les essais (non comptés).
 - **Garde-fous** : heures calmes de **21 h 30 à 7 h** (réglables, `notifCalmeDebut` / `notifCalmeFin`) ; **4 par jour au maximum** (`notifMax`, tests non comptés) ; priorité **Love is in the Air > série en danger > défi > eau > bise > bécane > réserve de bois** : dans un même passage les plus prioritaires partent d'abord, et une place est **gardée** pour Love is in the Air et la série tant qu'ils sont encore possibles dans la journée ; chaque type au plus une fois par créneau ; un interrupteur par type (`notifTypes`, JSON `{type: false}` pour couper). Les phrases sont tirées au hasard **sans répéter les 3 dernières** du même type (Propriété `NOTIF_DERNIERES`).
-- **Jamais de contenu de l'onglet Perso** dans un message (serveur public, écran verrouillé) : Love is in the Air regarde seulement si `mylove` est vide.
+- **Jamais de contenu de l'onglet Perso** dans un message (serveurs de Telegram, aperçu sur l'écran verrouillé) : Love is in the Air regarde seulement si `mylove` est vide.
 - **Les règles** (créneau = début + durée pendant laquelle le moteur peut encore l'envoyer) :
   - **Eau** : créneaux 11 h, 15 h, 18 h (2 h) ; si l'eau bue < 70 % du rythme attendu (objectif réparti linéairement de 7 h à 21 h). Lien : Journée.
   - **Défi du mois** : créneau 17 h (3 h) ; si la progression a plus de 15 points de retard sur une cadence régulière (part du mois écoulée), au plus une fois tous les 3 jours, pas si le défi est déjà raté. **Victoire** : une fois par défi (« Faire X fois » dès la cible atteinte ; les autres types le mois suivant, une fois réussis), créneau 9 h–21 h. Lien : What's up.
@@ -83,7 +83,7 @@ Pixel 8 Pro
   - **Love is in the Air** : créneau 13 h (2 h) ; si My Love est vide aujourd'hui ; textes volontairement discrets. Lien : Perso.
   - **Série en danger** : créneau 20 h (1 h 30) ; parmi guitare, eau, marche, journal, la plus longue série (≥ 2 jours) pas encore validée aujourd'hui ; une seule notification. Liens : What's up (guitare), Journée (eau, marche), Soir (journal).
 - **Le ton** : très taquin, dans l'esprit des rubriques (Who's the Boss, Fangio ou Rossi, Tu grattes ou quoi ?), au moins 8 phrases par type avec les vrais chiffres (`PHRASES` dans `Notifications.gs`). **Série guitare** : ton nettement plus trash et provocateur, gros mots bienvenus, sans méchanceté gratuite (demande explicite de l'utilisateur). Autres séries : taquin sans être trash. Titres : « Quoi dans le goulot ? », « Défi du mois », « Défi réussi ! », « Bise du matin », « Fangio ou Rossi ? », « Burn on the fire », « Love is in the Air », « Tu grattes ou quoi ? », « Série en danger ».
-- **Réglages de l'app** (carte « Notifications ») : état (installées, canal masqué, moteur actif), bouton **« Envoyer une notification de test »**, un interrupteur et un bouton **« Essayer »** par type (envoie tout de suite un exemple avec les vrais chiffres, sans tenir compte de l'heure ni des conditions, titre « [Test] … »), heures calmes, maximum par jour. Action `notifier` de la Web App (`{ regle: 'test' | 'eau' | … }`) ; `ping` renvoie `notifications: { installe, declencheur, canal (masqué) }`.
+- **Réglages de l'app** (carte « Notifications ») : état (installées sur Telegram, moteur actif), bouton **« Envoyer une notification de test »**, un interrupteur et un bouton **« Essayer »** par type (envoie tout de suite un exemple avec les vrais chiffres, sans tenir compte de l'heure ni des conditions, titre « [Test] … »), heures calmes, maximum par jour. Action `notifier` de la Web App (`{ regle: 'test' | 'eau' | … }`) ; `ping` renvoie `notifications: { installe, declencheur, canal: 'Telegram' }` (jamais le jeton ni l'identifiant de conversation).
 
 ### Bise, lune, solstices (calculés, version 3)
 
@@ -98,7 +98,7 @@ Pixel 8 Pro
 - **Totaux calculés, jamais stockés** : chaque fiche ne contient que les valeurs du jour. L'app calcule « Aujourd'hui / Ce mois / Total ».
 - **Chaque compteur a un bouton −1** (ou « annuler le dernier ajout » pour l'eau).
 - **Thème sombre permanent.**
-- **Notifications** (version 6) : uniquement les notifications taquines envoyées par Apps Script via **ntfy** (voir « Notifications taquines ») ; pas de notification envoyée par l'app elle-même.
+- **Notifications** (version 6) : uniquement les notifications taquines envoyées par Apps Script via un **bot Telegram** (voir « Notifications taquines ») ; pas de notification envoyée par l'app elle-même.
 
 ## 4. Écran d'ouverture : pensée du jour
 
@@ -378,6 +378,6 @@ Les étapes 1 à 7 sont terminées.
 - **Partie B — médailles et livre de bord** : médailles du garage (12 + 3 secrètes, calculées rétroactivement, onglet `Medailles`, vitrine, animation, médaille forcée pour les tests), livre de bord annuel en Word (proposé le 31 décembre, disponible dans l'Historique pour toute année, sans contenu Perso).
 
 ### Version 6
-- **Notifications taquines** via ntfy : canal secret dans les Propriétés du script, déclencheur toutes les 30 minutes, moteur de règles (eau, défi, bise, bécane, réserve de bois, Love is in the Air, série en danger), garde-fous (heures calmes, 4 par jour, priorités, un envoi par créneau, interrupteurs), journal `Notifications`, phrases taquines (série guitare en mode trash), ouverture de l'app sur le bon onglet, carte Réglages avec tests.
+- **Notifications taquines** via un bot Telegram (ntfy abandonné : erreur 429 depuis les serveurs Google) : jeton du bot dans les Propriétés du script, déclencheur toutes les 30 minutes, moteur de règles (eau, défi, bise, bécane, réserve de bois, Love is in the Air, série en danger), garde-fous (heures calmes, 4 par jour, priorités, un envoi par créneau, interrupteurs), journal `Notifications`, phrases taquines (série guitare en mode trash), ouverture de l'app sur le bon onglet, carte Réglages avec tests.
 
 Plus tard (hors périmètre pour l'instant) : graphiques de tendances (humeur × météo, matin × soir, accords dans le temps).

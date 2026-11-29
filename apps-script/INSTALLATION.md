@@ -259,47 +259,38 @@ Pas de nouvelle autorisation : recopie le nouveau `Code.gs` (Ctrl+A puis Suppr a
 L'onglet **Medailles** (id, date) se crée tout seul à la première synchronisation. Le livre de bord est fabriqué
 sur le téléphone : rien à faire côté Apps Script.
 
-## Version 6 : les notifications taquines (ntfy)
+## Version 6 : les notifications taquines (Telegram)
 
-### 1. Ajouter le fichier Notifications.gs
+### 1. Créer ton bot Telegram (une seule fois)
 
-1. Ouvre le Sheet → **Extensions → Apps Script**.
-2. Recopie d'abord le nouveau `Code.gs` (Ctrl+A puis Suppr avant de coller), enregistre.
-3. À gauche, à côté de « Fichiers », clique sur **+** → **Script**, et nomme-le `Notifications` (l'éditeur ajoute `.gs`).
-4. Efface le contenu proposé et colle tout le fichier `apps-script/Notifications.gs` du dépôt. Enregistre.
+1. Dans Telegram, cherche **@BotFather** (le compte officiel, avec la coche bleue) et ouvre la conversation.
+2. Envoie `/newbot`.
+3. Il demande un **nom** : par exemple `Today's Mood`.
+4. Puis un **nom d'utilisateur**, qui doit finir par `bot` et être unique : par exemple `todaysmood_garage_bot`
+   (s'il est déjà pris, ajoute des chiffres).
+5. BotFather répond avec un **jeton** (une longue ligne du genre `123456789:AA…`). Copie-le.
+   Il est secret : ne le colle nulle part ailleurs qu'à l'étape 2 (ni dans GitHub, ni dans un message).
+6. Dans la réponse de BotFather, touche le lien `t.me/…` de ton bot, puis **Démarrer** (ou écris `/start`).
 
-### 2. Installer le moteur (une seule fois)
+### 2. Ranger le jeton dans Apps Script
 
-1. En haut, choisis la fonction **installerNotifications** dans le menu déroulant, puis **Exécuter**.
-   (Si Google demande une autorisation, accepte comme d'habitude : Examiner les autorisations → ton compte →
-   Paramètres avancés → Accéder à … (non sécurisé) → Autoriser.)
-2. Le journal d'exécution affiche le **nom du canal**, par exemple `todaysmood-a1b2c3d4e5f6a7b8`.
-   Garde-le pour toi : quiconque le connaît peut lire tes notifications. Tu peux le réafficher avec **afficherCanal**.
-3. Vérifie le déclencheur : icône **réveil** à gauche → une ligne `moteurNotifications`, « Basé sur le temps », toutes les 30 minutes.
-4. **Déployer → Gérer les déploiements → crayon → Nouvelle version → Déployer** (pour les boutons de test de l'app).
+1. Ouvre le Sheet → **Extensions → Apps Script** → roue dentée → **Propriétés du script** → **Ajouter une propriété**.
+2. Nom : `TELEGRAM_JETON`, valeur : le jeton du bot. Enregistre.
+3. Si elles existent, tu peux supprimer `NTFY_CANAL` et `NTFY_JETON` (essai ntfy abandonné), et désinstaller ntfy.
 
-### 3. S'abonner dans ntfy (sur le Pixel)
+### 3. Le code et l'installation
 
-1. Ouvre l'app **ntfy** → bouton **+** (en bas à droite).
-2. **Topic name** : colle le nom du canal. Laisse **Use another server** décoché (serveur ntfy.sh).
-3. **Subscribe**. Le message de bienvenue « Le garage est branché… » doit déjà y être.
-4. Conseillé : dans ntfy, Réglages → autorise les notifications, et laisse ntfy « sans restriction » pour la batterie
-   (Paramètres Android → Applications → ntfy → Batterie), sinon les messages peuvent arriver en retard.
+1. Recopie le nouveau `Code.gs` (Ctrl+A puis Suppr avant de coller), enregistre.
+2. Le fichier **Notifications** (créé à côté de Code.gs : bouton **+** → **Script** si ce n'est pas déjà fait) :
+   Ctrl+A, Suppr, colle `apps-script/Notifications.gs`, enregistre.
+3. Choisis **installerNotifications** dans le menu déroulant → **Exécuter** (accepte l'autorisation si Google la demande).
+   Le journal affiche « Message de bienvenue envoyé dans Telegram » et ton bot t'écrit « Le garage est branché… ».
+   S'il dit qu'il ne trouve pas ta conversation : dans Telegram, ouvre ton bot, touche **Démarrer** (ou écris `/start`), puis relance.
+4. Vérifie le déclencheur : icône **réveil** → une ligne `moteurNotifications`, toutes les 30 minutes.
+5. **Déployer → Gérer les déploiements → crayon → Nouvelle version → Déployer** (pour les boutons de test de l'app).
 
-### 4. Compte ntfy.sh (gratuit) — si tu vois « erreur 429 »
-
-Sans compte, ntfy.sh limite les envois par adresse internet, et les serveurs Google qui font tourner le script
-sont partagés par énormément de monde : la limite est souvent déjà épuisée (erreur 429). Avec un compte gratuit,
-la limite devient la tienne.
-
-1. Sur un ordinateur ou le téléphone, va sur **https://ntfy.sh/signup** et crée un compte (gratuit).
-2. Connecte-toi sur **https://ntfy.sh/app**, puis **Account** (Compte) → **Access tokens** → **Create access token**
-   (« Never expires »). Copie le jeton, qui commence par `tk_`.
-3. Dans Apps Script : roue dentée → **Propriétés du script** → **Ajouter une propriété** :
-   `NTFY_JETON` → colle le jeton. Enregistre. (Comme les autres clés : jamais ailleurs, ni dans GitHub, ni dans un message.)
-4. Relance **installerNotifications** : le message de bienvenue doit passer.
-
-Ton abonnement dans l'app ntfy ne change pas (pas besoin de te connecter dans l'app).
+Conseil : dans Telegram, ouvre ton bot → son nom en haut → **Notifications** activées, et choisis un son à toi
+pour reconnaître les messages du garage.
 
 ### Pour tester les textes
 
