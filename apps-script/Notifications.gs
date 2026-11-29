@@ -2,12 +2,12 @@
  * Today's Mood — notifications taquines (version 6), deuxième fichier du projet Apps Script.
  *
  * À coller dans un fichier « Notifications » à côté de Code.gs (voir INSTALLATION.md).
- * Les notifications passent par ntfy (https://ntfy.sh) : le canal secret est rangé dans les Propriétés
- * du script (NTFY_CANAL), jamais dans le code. Un déclencheur toutes les 30 minutes lance
+ * Les notifications passent par un bot Telegram : son jeton (TELEGRAM_JETON) et la conversation
+ * (TELEGRAM_CHAT) sont rangés dans les Propriétés du script, jamais dans le code. Un déclencheur toutes les 30 minutes lance
  * moteurNotifications(), qui lit le Sheet, Netatmo et Open-Meteo, applique les règles et les garde-fous,
  * envoie au plus quelques messages et les note dans l'onglet « Notifications ».
  *
- * Jamais de contenu de l'onglet Perso dans un message : ntfy est un serveur public et les messages
+ * Jamais de contenu de l'onglet Perso dans un message : il passe par les serveurs de Telegram et les messages
  * s'affichent sur l'écran verrouillé. (La règle Love is in the Air regarde seulement si My Love est vide.)
  */
 
@@ -26,32 +26,24 @@ const ADRESSE_APP_DEFAUT = 'https://nkuffer-svg.github.io/todays-mood/';
    ===================================================================== */
 
 /**
- * À lancer UNE SEULE FOIS : crée le canal secret ntfy (s'il n'existe pas), installe le déclencheur
- * toutes les 30 minutes et envoie un message de bienvenue. Sans danger si on la relance :
- * le canal est gardé, l'ancien déclencheur est remplacé (jamais doublé).
+ * À lancer UNE SEULE FOIS, après avoir rangé TELEGRAM_JETON dans les Propriétés du script et envoyé « /start »
+ * à ton bot dans Telegram : retrouve la conversation, installe le déclencheur toutes les 30 minutes et envoie
+ * un message de bienvenue. Sans danger si on la relance : l'ancien déclencheur est remplacé (jamais doublé).
  */
 function installerNotifications() {
-  const canal = canalNtfy_(true);
+  conversationTelegram_(true);
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'moteurNotifications') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('moteurNotifications').timeBased().everyMinutes(30).create();
   onglet_(classeur_(), 'Notifications');
   Logger.log('Notifications installées : le moteur tourne toutes les 30 minutes.');
-  Logger.log('Dans l’app ntfy, abonne-toi à ce canal (serveur ntfy.sh) :');
-  Logger.log(canal);
   try {
-    envoyerNtfy_({ titre: 'Today’s Mood', texte: 'Le garage est branché. Les notifications taquines arrivent ici.', tags: ['wrench'], onglet: 'matin' });
-    Logger.log('Message de bienvenue envoyé.');
+    envoyerMessage_({ titre: 'Today’s Mood', texte: 'Le garage est branché. Les notifications taquines arrivent ici.', onglet: 'matin' });
+    Logger.log('Message de bienvenue envoyé dans Telegram.');
   } catch (e) {
     Logger.log('Installation faite, mais le message de bienvenue n’est pas passé : ' + e.message);
   }
-}
-
-/** Réaffiche le nom du canal dans le journal d'exécution. */
-function afficherCanal() {
-  const canal = PropertiesService.getScriptProperties().getProperty('NTFY_CANAL');
-  Logger.log(canal || 'Pas encore de canal : lance d’abord « installerNotifications ».');
 }
 
 /** Envoie un exemple de chaque type (textes réels, conditions ignorées). Pour vérifier les phrases. */
@@ -75,19 +67,52 @@ function moteurNotifications() {
 }
 
 /* =====================================================================
-   Canal et envoi ntfy
+   Envoi par Telegram (bot personnel)
    ===================================================================== */
 
-/** Le canal secret (« todaysmood-xxxxxxxxxxxx »), créé au besoin. */
-function canalNtfy_(creer) {
-  const props = PropertiesService.getScriptProperties();
-  let canal = props.getProperty('NTFY_CANAL');
-  if (!canal && creer) {
-    canal = 'todaysmood-' + Utilities.getUuid().replace(/-/g, '').slice(0, 16);
-    props.setProperty('NTFY_CANAL', canal);
+const jetonTelegram_ = function () {
+  const j = String(PropertiesService.getScriptProperties().getProperty('TELEGRAM_JETON') || '').replace(/\s+/g, '');
+  if (!j) throw erreur_('Les notifications ne sont pas installées : range le jeton de ton bot dans la propriété TELEGRAM_JETON, puis lance « installerNotifications ».', 'notif_config');
+  return j;
+};
+
+function appelTelegram_(methode, charge) {
+  const options = { method: 'post', contentType: 'application/json', payload: JSON.stringify(charge || {}), muteHttpExceptions: true };
+  let rep;
+  let json = {};
+  for (let essai = 0; essai < 3; essai++) {
+    rep = UrlFetchApp.fetch('https://api.telegram.org/bot' + jetonTelegram_() + '/' + methode, options);
+    try { json = JSON.parse(rep.getContentText() || '{}'); } catch (e) { json = {}; }
+    if (rep.getResponseCode() !== 429) break;
+    Utilities.sleep(1000 * Math.min(10, (json.parameters && json.parameters.retry_after) || 3));
   }
-  if (!canal) throw erreur_('Les notifications ne sont pas installées : lance « installerNotifications » dans l’éditeur Apps Script.', 'notif_config');
-  return canal;
+  if (!json.ok) {
+    const code = rep.getResponseCode();
+    let msg = 'Telegram refuse (' + (json.description || 'erreur ' + code) + ').';
+    if (code === 401 || code === 404) msg = 'Telegram ne reconnaît pas le jeton du bot : recopie-le depuis BotFather dans la propriété TELEGRAM_JETON.';
+    if (code === 403) msg = 'Le bot ne peut pas t’écrire : ouvre-le dans Telegram et touche « Démarrer » (/start).';
+    throw erreur_(msg, 'notif');
+  }
+  return json.result;
+}
+
+/**
+ * La conversation avec toi (TELEGRAM_CHAT). À l'installation, elle est retrouvée dans les derniers messages
+ * reçus par le bot : il faut lui avoir écrit « /start » juste avant.
+ */
+function conversationTelegram_(chercher) {
+  const props = PropertiesService.getScriptProperties();
+  let chat = props.getProperty('TELEGRAM_CHAT');
+  if (!chat && chercher) {
+    const maj = appelTelegram_('getUpdates', { limit: 50 }) || [];
+    const privees = maj.map(function (u) { return u.message || u.edited_message; })
+      .filter(function (m) { return m && m.chat && m.chat.type === 'private'; });
+    if (!privees.length) throw erreur_('Je ne trouve pas ta conversation : dans Telegram, ouvre ton bot, touche « Démarrer » (ou écris /start), puis relance « installerNotifications ».', 'notif_config');
+    chat = String(privees[privees.length - 1].chat.id);
+    props.setProperty('TELEGRAM_CHAT', chat);
+  }
+  if (!chat) throw erreur_('Les notifications ne sont pas installées : lance « installerNotifications » dans l’éditeur Apps Script.', 'notif_config');
+  return chat;
 }
 
 function adresseApp_(reglages) {
@@ -95,39 +120,20 @@ function adresseApp_(reglages) {
   return /^https:\/\//.test(a) ? a.replace(/[?#].*$/, '') : ADRESSE_APP_DEFAUT;
 }
 
-/** Envoie un message ntfy (publication en JSON : accents et apostrophes sans souci). */
-function envoyerNtfy_(m, reglages) {
-  const base = adresseApp_(reglages);
-  const corps = {
-    topic: canalNtfy_(false),
-    title: m.titre,
-    message: m.texte,
-    tags: m.tags || [],
-    priority: m.priorite || 3,
-    icon: base + 'icons/icon-192.png',
+const echapperHtml_ = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+
+/** Envoie un message : titre en gras, texte, et un bouton qui ouvre Today's Mood sur le bon onglet. */
+function envoyerMessage_(m, reglages) {
+  const charge = {
+    chat_id: conversationTelegram_(false),
+    text: '<b>' + echapperHtml_(m.titre) + '</b>\n' + echapperHtml_(m.texte),
+    parse_mode: 'HTML',
+    disable_web_page_preview: true,
   };
-  if (m.onglet) corps.click = base + '?onglet=' + encodeURIComponent(m.onglet);
-  // Avec un compte ntfy.sh (gratuit), la limite d'envois est celle du compte et non celle des serveurs
-  // Google, partagés par beaucoup d'utilisateurs (sinon : erreur 429 « trop de demandes »).
-  const jeton = String(PropertiesService.getScriptProperties().getProperty('NTFY_JETON') || '').replace(/\s+/g, '');
-  const options = { method: 'post', contentType: 'application/json', payload: JSON.stringify(corps), muteHttpExceptions: true };
-  if (jeton) options.headers = { Authorization: 'Bearer ' + jeton };
-  const attentes = [3000, 8000];
-  let rep;
-  for (let essai = 0; ; essai++) {
-    rep = UrlFetchApp.fetch('https://ntfy.sh/', options);
-    if (rep.getResponseCode() !== 429 || essai >= attentes.length) break;
-    Utilities.sleep(attentes[essai]);
+  if (m.onglet) {
+    charge.reply_markup = { inline_keyboard: [[{ text: 'Ouvrir Today’s Mood', url: adresseApp_(reglages) + '?onglet=' + encodeURIComponent(m.onglet) }]] };
   }
-  const code = rep.getResponseCode();
-  if (code === 429) {
-    throw erreur_(jeton
-      ? 'ntfy refuse le message : trop d’envois pour ton compte aujourd’hui (erreur 429). Réessaie plus tard.'
-      : 'ntfy refuse le message (erreur 429, trop de demandes) : les serveurs Google sont partagés par beaucoup d’utilisateurs. '
-        + 'Crée un compte gratuit sur ntfy.sh et range son jeton d’accès dans la propriété NTFY_JETON (voir le guide).', 'notif');
-  }
-  if (code === 401 || code === 403) throw erreur_('ntfy refuse le jeton NTFY_JETON (erreur ' + code + ') : recopie-le depuis ntfy.sh (Compte → Jetons d’accès).', 'notif');
-  if (code >= 300) throw erreur_('ntfy refuse le message (erreur ' + code + ').', 'notif');
+  appelTelegram_('sendMessage', charge);
 }
 
 /* =====================================================================
@@ -609,7 +615,7 @@ const ENCORE_POSSIBLE = {
 function executerMoteur_(maintenant) {
   const c = contexteNotif_(maintenant);
   if (heuresCalmes_(c)) return;
-  try { canalNtfy_(false); } catch (e) { return; }
+  try { conversationTelegram_(false); jetonTelegram_(); } catch (e) { return; }
   const candidats = [];
   NOTIF_PRIORITE.forEach(function (type) {
     if (!c.actif(type)) return;
@@ -631,7 +637,7 @@ function executerMoteur_(maintenant) {
     if (envoyes + reserve >= c.max) return;
     const texte = phrase_(cand.r.famille, cand.r.vars, true);
     try {
-      envoyerNtfy_({ titre: TITRES[cand.r.famille], texte: texte, tags: TAGS[cand.r.famille], onglet: cand.r.onglet }, c.reglages);
+      envoyerMessage_({ titre: TITRES[cand.r.famille], texte: texte, tags: TAGS[cand.r.famille], onglet: cand.r.onglet }, c.reglages);
     } catch (e) {
       Logger.log('Envoi ' + cand.type + ' : ' + e.message); // pas noté au journal : il sera retenté au prochain passage
       return;
@@ -646,14 +652,14 @@ function notifierTest_(type) {
   const c = contexteNotif_(new Date());
   if (type === 'test') {
     const texte = 'Notification de test : le garage te reçoit 5 sur 5.';
-    envoyerNtfy_({ titre: 'Today’s Mood', texte: texte, tags: ['wrench'], onglet: 'matin' }, c.reglages);
+    envoyerMessage_({ titre: 'Today’s Mood', texte: texte, tags: ['wrench'], onglet: 'matin' }, c.reglages);
     journaliser_(c, 'test', texte);
     return { texte: texte };
   }
   if (!REGLES[type]) throw erreur_('Type de notification inconnu : ' + type, 'requete');
   const r = REGLES[type](c);
   const texte = phrase_(r.famille, r.vars, false);
-  envoyerNtfy_({ titre: '[Test] ' + TITRES[r.famille], texte: texte, tags: TAGS[r.famille], onglet: r.onglet }, c.reglages);
+  envoyerMessage_({ titre: '[Test] ' + TITRES[r.famille], texte: texte, tags: TAGS[r.famille], onglet: r.onglet }, c.reglages);
   journaliser_(c, 'test ' + type, texte);
   return { texte: texte, conditions: r.ok };
 }
@@ -664,9 +670,10 @@ function notifierDepuisApp_(requete) {
   return { ok: true, texte: r.texte, conditions: r.conditions === undefined ? null : r.conditions };
 }
 
-/** État des notifications pour l'app (sans jamais renvoyer le nom du canal en entier). */
+/** État des notifications pour l'app (jamais le jeton ni l'identifiant de la conversation). */
 function etatNotifications_() {
-  const canal = PropertiesService.getScriptProperties().getProperty('NTFY_CANAL');
+  const props = PropertiesService.getScriptProperties();
+  const installe = !!(props.getProperty('TELEGRAM_JETON') && props.getProperty('TELEGRAM_CHAT'));
   const declencheur = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'moteurNotifications'; });
-  return { installe: !!canal, declencheur: declencheur, canal: canal ? canal.slice(0, 15) + '…' : null };
+  return { installe: installe, declencheur: declencheur, canal: 'Telegram' };
 }

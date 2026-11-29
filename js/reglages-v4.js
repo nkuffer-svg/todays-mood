@@ -213,7 +213,7 @@ export function carteNetatmo({ reglagesModifies, aujourdhui, appeler }) {
     el('p', { class: 'discret' }, 'S’affine tout seul quand tu signales « Stock vide » dans La réserve de bois.'));
 }
 
-/* ---------- Notifications ntfy (version 6) ---------- */
+/* ---------- Notifications Telegram (version 6) ---------- */
 
 /** Types de notification, dans l'ordre de priorité (le même que dans Notifications.gs). */
 export const TYPES_NOTIF = [
@@ -230,13 +230,13 @@ export function carteNotifications({ reglagesModifies, appeler }) {
   let types = {};
   try { types = JSON.parse(reglage('notifTypes') || '{}'); } catch { types = {}; }
   const resultat = el('p', { class: 'resultat-test', role: 'status' });
-  const etat = el('p', { class: 'discret' }, 'Touche « Envoyer une notification de test » pour vérifier la connexion avec ntfy.');
+  const etat = el('p', { class: 'discret' }, 'Touche « Envoyer une notification de test » pour vérifier la connexion avec Telegram.');
   appeler('ping').then((rep) => {
     const n = rep.notifications;
     if (!n) { etat.textContent = 'Le script Apps Script n’est pas à jour (ajoute le fichier Notifications.gs, voir le guide).'; return; }
     etat.textContent = !n.installe
-      ? 'Pas encore installées : lance « installerNotifications » dans l’éditeur Apps Script.'
-      : `Installées sur le canal ${n.canal} · moteur ${n.declencheur ? 'actif toutes les 30 min' : 'arrêté (relance « installerNotifications »)'}.`;
+      ? 'Pas encore installées : crée ton bot Telegram et lance « installerNotifications » (voir le guide).'
+      : `Installées (${n.canal}) · moteur ${n.declencheur ? 'actif toutes les 30 min' : 'arrêté (relance « installerNotifications »)'}.`;
   }).catch(() => {});
 
   async function envoyer(regle, bouton) {
@@ -282,7 +282,7 @@ export function carteNotifications({ reglagesModifies, appeler }) {
   test.addEventListener('click', () => envoyer('test', test));
 
   return carte('Notifications',
-    el('p', { class: 'discret' }, 'Envoyées par le script Google toutes les 30 minutes vers l’app ntfy (canal secret, voir le guide d’installation). Jamais de contenu de l’onglet Perso. « Essayer » envoie tout de suite un exemple avec tes vrais chiffres, sans tenir compte de l’heure ni des conditions.'),
+    el('p', { class: 'discret' }, 'Envoyées par le script Google toutes les 30 minutes à ton bot Telegram (voir le guide d’installation). Jamais de contenu de l’onglet Perso. « Essayer » envoie tout de suite un exemple avec tes vrais chiffres, sans tenir compte de l’heure ni des conditions.'),
     etat,
     el('div', { class: 'rangee-boutons' }, test),
     resultat,
