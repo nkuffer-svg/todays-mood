@@ -286,6 +286,21 @@ sur le téléphone : rien à faire côté Apps Script.
 4. Conseillé : dans ntfy, Réglages → autorise les notifications, et laisse ntfy « sans restriction » pour la batterie
    (Paramètres Android → Applications → ntfy → Batterie), sinon les messages peuvent arriver en retard.
 
+### 4. Compte ntfy.sh (gratuit) — si tu vois « erreur 429 »
+
+Sans compte, ntfy.sh limite les envois par adresse internet, et les serveurs Google qui font tourner le script
+sont partagés par énormément de monde : la limite est souvent déjà épuisée (erreur 429). Avec un compte gratuit,
+la limite devient la tienne.
+
+1. Sur un ordinateur ou le téléphone, va sur **https://ntfy.sh/signup** et crée un compte (gratuit).
+2. Connecte-toi sur **https://ntfy.sh/app**, puis **Account** (Compte) → **Access tokens** → **Create access token**
+   (« Never expires »). Copie le jeton, qui commence par `tk_`.
+3. Dans Apps Script : roue dentée → **Propriétés du script** → **Ajouter une propriété** :
+   `NTFY_JETON` → colle le jeton. Enregistre. (Comme les autres clés : jamais ailleurs, ni dans GitHub, ni dans un message.)
+4. Relance **installerNotifications** : le message de bienvenue doit passer.
+
+Ton abonnement dans l'app ntfy ne change pas (pas besoin de te connecter dans l'app).
+
 ### Pour tester les textes
 
 - Dans l'app : Réglages → Notifications → **Essayer** à côté de chaque type (message « [Test] … » tout de suite, avec tes vrais chiffres).

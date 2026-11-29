@@ -40,7 +40,12 @@ function installerNotifications() {
   Logger.log('Notifications installées : le moteur tourne toutes les 30 minutes.');
   Logger.log('Dans l’app ntfy, abonne-toi à ce canal (serveur ntfy.sh) :');
   Logger.log(canal);
-  envoyerNtfy_({ titre: 'Today’s Mood', texte: 'Le garage est branché. Les notifications taquines arrivent ici.', tags: ['wrench'], onglet: 'matin' });
+  try {
+    envoyerNtfy_({ titre: 'Today’s Mood', texte: 'Le garage est branché. Les notifications taquines arrivent ici.', tags: ['wrench'], onglet: 'matin' });
+    Logger.log('Message de bienvenue envoyé.');
+  } catch (e) {
+    Logger.log('Installation faite, mais le message de bienvenue n’est pas passé : ' + e.message);
+  }
 }
 
 /** Réaffiche le nom du canal dans le journal d'exécution. */
@@ -102,10 +107,27 @@ function envoyerNtfy_(m, reglages) {
     icon: base + 'icons/icon-192.png',
   };
   if (m.onglet) corps.click = base + '?onglet=' + encodeURIComponent(m.onglet);
-  const rep = UrlFetchApp.fetch('https://ntfy.sh/', {
-    method: 'post', contentType: 'application/json', payload: JSON.stringify(corps), muteHttpExceptions: true,
-  });
-  if (rep.getResponseCode() >= 300) throw erreur_('ntfy refuse le message (erreur ' + rep.getResponseCode() + ').', 'notif');
+  // Avec un compte ntfy.sh (gratuit), la limite d'envois est celle du compte et non celle des serveurs
+  // Google, partagés par beaucoup d'utilisateurs (sinon : erreur 429 « trop de demandes »).
+  const jeton = String(PropertiesService.getScriptProperties().getProperty('NTFY_JETON') || '').replace(/\s+/g, '');
+  const options = { method: 'post', contentType: 'application/json', payload: JSON.stringify(corps), muteHttpExceptions: true };
+  if (jeton) options.headers = { Authorization: 'Bearer ' + jeton };
+  const attentes = [3000, 8000];
+  let rep;
+  for (let essai = 0; ; essai++) {
+    rep = UrlFetchApp.fetch('https://ntfy.sh/', options);
+    if (rep.getResponseCode() !== 429 || essai >= attentes.length) break;
+    Utilities.sleep(attentes[essai]);
+  }
+  const code = rep.getResponseCode();
+  if (code === 429) {
+    throw erreur_(jeton
+      ? 'ntfy refuse le message : trop d’envois pour ton compte aujourd’hui (erreur 429). Réessaie plus tard.'
+      : 'ntfy refuse le message (erreur 429, trop de demandes) : les serveurs Google sont partagés par beaucoup d’utilisateurs. '
+        + 'Crée un compte gratuit sur ntfy.sh et range son jeton d’accès dans la propriété NTFY_JETON (voir le guide).', 'notif');
+  }
+  if (code === 401 || code === 403) throw erreur_('ntfy refuse le jeton NTFY_JETON (erreur ' + code + ') : recopie-le depuis ntfy.sh (Compte → Jetons d’accès).', 'notif');
+  if (code >= 300) throw erreur_('ntfy refuse le message (erreur ' + code + ').', 'notif');
 }
 
 /* =====================================================================
@@ -608,7 +630,12 @@ function executerMoteur_(maintenant) {
     }).length;
     if (envoyes + reserve >= c.max) return;
     const texte = phrase_(cand.r.famille, cand.r.vars, true);
-    envoyerNtfy_({ titre: TITRES[cand.r.famille], texte: texte, tags: TAGS[cand.r.famille], onglet: cand.r.onglet }, c.reglages);
+    try {
+      envoyerNtfy_({ titre: TITRES[cand.r.famille], texte: texte, tags: TAGS[cand.r.famille], onglet: cand.r.onglet }, c.reglages);
+    } catch (e) {
+      Logger.log('Envoi ' + cand.type + ' : ' + e.message); // pas noté au journal : il sera retenté au prochain passage
+      return;
+    }
     journaliser_(c, cand.r.cle, texte);
     envoyes++;
   });
