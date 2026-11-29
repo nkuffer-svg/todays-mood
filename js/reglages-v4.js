@@ -212,3 +212,87 @@ export function carteNetatmo({ reglagesModifies, aujourdhui, appeler }) {
     fps,
     el('p', { class: 'discret' }, 'S’affine tout seul quand tu signales « Stock vide » dans La réserve de bois.'));
 }
+
+/* ---------- Notifications ntfy (version 6) ---------- */
+
+/** Types de notification, dans l'ordre de priorité (le même que dans Notifications.gs). */
+export const TYPES_NOTIF = [
+  { id: 'love', nom: 'Love is in the Air', quand: '13 h, si My Love est vide (texte discret)' },
+  { id: 'serie', nom: 'Série en danger', quand: '20 h, la plus longue série pas encore validée' },
+  { id: 'defi', nom: 'Défi du mois', quand: 'vers 17 h si retard, et la victoire' },
+  { id: 'eau', nom: 'Eau', quand: '11 h, 15 h et 18 h si tu bois trop peu' },
+  { id: 'bise', nom: 'Bise du matin', quand: '7 h, s’il y a de la bise' },
+  { id: 'becane', nom: 'La bécane t’attend', quand: '7 h 30 si la journée s’annonce belle' },
+  { id: 'bois', nom: 'Réserve de bois', quand: 'une fois, sous 15 feux' },
+];
+
+export function carteNotifications({ reglagesModifies, appeler }) {
+  let types = {};
+  try { types = JSON.parse(reglage('notifTypes') || '{}'); } catch { types = {}; }
+  const resultat = el('p', { class: 'resultat-test', role: 'status' });
+  const etat = el('p', { class: 'discret' }, 'Touche « Envoyer une notification de test » pour vérifier la connexion avec ntfy.');
+  appeler('ping').then((rep) => {
+    const n = rep.notifications;
+    if (!n) { etat.textContent = 'Le script Apps Script n’est pas à jour (ajoute le fichier Notifications.gs, voir le guide).'; return; }
+    etat.textContent = !n.installe
+      ? 'Pas encore installées : lance « installerNotifications » dans l’éditeur Apps Script.'
+      : `Installées sur le canal ${n.canal} · moteur ${n.declencheur ? 'actif toutes les 30 min' : 'arrêté (relance « installerNotifications »)'}.`;
+  }).catch(() => {});
+
+  async function envoyer(regle, bouton) {
+    bouton.disabled = true;
+    resultat.className = 'resultat-test';
+    resultat.textContent = 'Envoi…';
+    try {
+      const rep = await appeler('notifier', { regle }, { delai: 60000 });
+      resultat.className = 'resultat-test succes';
+      resultat.textContent = `Envoyée : « ${rep.texte} »` + (rep.conditions === false ? ' (conditions pas remplies en ce moment : message de test seulement)' : '');
+    } catch (err) {
+      resultat.className = 'resultat-test erreur';
+      resultat.textContent = err.message;
+    } finally {
+      bouton.disabled = false;
+    }
+  }
+
+  const lignes = TYPES_NOTIF.map((t) => {
+    const caseType = el('input', { type: 'checkbox', id: 'notif-' + t.id, checked: types[t.id] !== false });
+    caseType.addEventListener('change', async () => {
+      types = { ...types, [t.id]: caseType.checked };
+      await definirReglage('notifTypes', JSON.stringify(types));
+      reglagesModifies();
+    });
+    const essai = el('button', { type: 'button', class: 'bouton petit discret' }, 'Essayer');
+    essai.addEventListener('click', () => envoyer(t.id, essai));
+    return el('div', { class: 'ligne-notif' },
+      el('label', { class: 'case' }, caseType, el('span', {}, el('strong', {}, t.nom), el('small', {}, t.quand))),
+      essai);
+  });
+
+  const heure = (id, cle, defaut) => {
+    const c = el('input', { id, class: 'champ', type: 'time', value: reglage(cle) || defaut });
+    c.addEventListener('change', async () => { if (c.value) { await definirReglage(cle, c.value); reglagesModifies(); } });
+    return c;
+  };
+  const max = el('select', { id: 'notif-max', class: 'champ' }, ...[1, 2, 3, 4, 5, 6, 8].map((n) => el('option', { value: String(n) }, `${n} par jour`)));
+  max.value = String(Number(reglage('notifMax')) || 4);
+  max.addEventListener('change', async () => { await definirReglage('notifMax', Number(max.value)); reglagesModifies(); });
+
+  const test = el('button', { type: 'button', class: 'bouton' }, 'Envoyer une notification de test');
+  test.addEventListener('click', () => envoyer('test', test));
+
+  return carte('Notifications',
+    el('p', { class: 'discret' }, 'Envoyées par le script Google toutes les 30 minutes vers l’app ntfy (canal secret, voir le guide d’installation). Jamais de contenu de l’onglet Perso. « Essayer » envoie tout de suite un exemple avec tes vrais chiffres, sans tenir compte de l’heure ni des conditions.'),
+    etat,
+    el('div', { class: 'rangee-boutons' }, test),
+    resultat,
+    el('p', { class: 'sous-titre-champ' }, 'Types (par ordre de priorité)'),
+    ...lignes,
+    el('p', { class: 'sous-titre-champ' }, 'Heures calmes'),
+    el('div', { class: 'deux-colonnes' },
+      el('div', {}, el('label', { class: 'sous-titre-champ', for: 'notif-calme-debut' }, 'De'), heure('notif-calme-debut', 'notifCalmeDebut', '21:30')),
+      el('div', {}, el('label', { class: 'sous-titre-champ', for: 'notif-calme-fin' }, 'À'), heure('notif-calme-fin', 'notifCalmeFin', '07:00'))),
+    el('label', { class: 'sous-titre-champ', for: 'notif-max' }, 'Au maximum'),
+    max,
+    el('p', { class: 'discret' }, 'Si la limite est atteinte, les types les plus prioritaires passent d’abord (une place leur est gardée tant qu’ils sont encore possibles dans la journée).'));
+}

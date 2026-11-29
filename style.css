@@ -1722,3 +1722,9 @@ h1 { white-space: nowrap; }
 .medaille-date { margin: 0; font-family: var(--etroit); font-size: 14px; color: var(--texte-discret); }
 .ecran-medaille .rangee-boutons, .rangee-boutons.centre { justify-content: center; margin-top: 18px; }
 .ecran-livre .rangee-boutons { margin-top: 14px; }
+
+/* ---------- Version 6 : notifications ---------- */
+.ligne-notif { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--bordure); }
+.ligne-notif .case { flex: 1; margin: 0; }
+.ligne-notif .case span { display: flex; flex-direction: column; }
+.ligne-notif small { font-size: 12px; color: var(--texte-discret); }

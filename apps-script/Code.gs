@@ -1,5 +1,5 @@
 /**
- * Today's Mood — Web App Apps Script (version 5, partie B).
+ * Today's Mood — Web App Apps Script (version 6 : notifications, avec le fichier Notifications.gs).
  *
  * À coller dans l'éditeur Apps Script du classeur « Today's Mood – données »
  * (Extensions → Apps Script). Voir apps-script/INSTALLATION.md.
@@ -8,7 +8,7 @@
  * et rangé dans les Propriétés du script.
  */
 
-const VERSION = 'v5b-1';
+const VERSION = 'v6-1';
 
 const COLONNES_FICHES = [
   'date', 'modifie_le', 'pensee_id',
@@ -61,6 +61,8 @@ const ONGLETS = {
   Bois: ['date', 'steres'],
   // Version 5, partie B
   Medailles: ['id', 'date'],
+  // Version 6 : journal des notifications envoyées
+  Notifications: ['date', 'heure', 'type', 'texte'],
 };
 
 /**
@@ -87,6 +89,7 @@ const REGLAGES_AUTORISES = [
   'biseVitesse', 'biseDirMin', 'biseDirMax',
   'cagnotteNom', 'cagnotteMontant', 'cagnotteDebut',
   'co2Max', 'humMin', 'feuxParStere', 'boisVides',
+  'notifTypes', 'notifCalmeDebut', 'notifCalmeFin', 'notifMax', 'adresseApp',
 ];
 
 const PASTILLES_DEFAUT = ['Job', 'Maison', 'Famille élargie', 'Famille', 'Réflexion', 'Pensée', 'Scène de vie'];
@@ -242,7 +245,8 @@ function traiter_(requete) {
   switch (requete.action) {
     case 'ping': {
       const fiches = onglet_(ss, 'Fiches');
-      return { ok: true, version: VERSION, classeur: ss.getName(), nbFiches: Math.max(0, fiches.getLastRow() - 1), sauvegarde: derniereSauvegarde_() };
+      return { ok: true, version: VERSION, classeur: ss.getName(), nbFiches: Math.max(0, fiches.getLastRow() - 1), sauvegarde: derniereSauvegarde_(),
+        notifications: typeof etatNotifications_ === 'function' ? etatNotifications_() : null };
     }
     case 'enregistrer': {
       const resultat = enregistrerFiches_(ss, Array.isArray(requete.fiches) ? requete.fiches : []);
@@ -264,6 +268,8 @@ function traiter_(requete) {
         tentations: lireLignes_(ss, 'tentations'), defis: lireLignes_(ss, 'defis'), bois: lireLignes_(ss, 'bois'), medailles: lireLignes_(ss, 'medailles') };
     case 'envoyerPhoto':
       return envoyerPhoto_(requete);
+    case 'notifier':
+      return notifierDepuisApp_(requete);
     case 'netatmo':
       return releverNetatmo_(requete);
     case 'lirePhoto':

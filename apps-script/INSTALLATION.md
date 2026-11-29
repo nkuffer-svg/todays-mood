@@ -259,6 +259,42 @@ Pas de nouvelle autorisation : recopie le nouveau `Code.gs` (Ctrl+A puis Suppr a
 L'onglet **Medailles** (id, date) se crée tout seul à la première synchronisation. Le livre de bord est fabriqué
 sur le téléphone : rien à faire côté Apps Script.
 
+## Version 6 : les notifications taquines (ntfy)
+
+### 1. Ajouter le fichier Notifications.gs
+
+1. Ouvre le Sheet → **Extensions → Apps Script**.
+2. Recopie d'abord le nouveau `Code.gs` (Ctrl+A puis Suppr avant de coller), enregistre.
+3. À gauche, à côté de « Fichiers », clique sur **+** → **Script**, et nomme-le `Notifications` (l'éditeur ajoute `.gs`).
+4. Efface le contenu proposé et colle tout le fichier `apps-script/Notifications.gs` du dépôt. Enregistre.
+
+### 2. Installer le moteur (une seule fois)
+
+1. En haut, choisis la fonction **installerNotifications** dans le menu déroulant, puis **Exécuter**.
+   (Si Google demande une autorisation, accepte comme d'habitude : Examiner les autorisations → ton compte →
+   Paramètres avancés → Accéder à … (non sécurisé) → Autoriser.)
+2. Le journal d'exécution affiche le **nom du canal**, par exemple `todaysmood-a1b2c3d4e5f6a7b8`.
+   Garde-le pour toi : quiconque le connaît peut lire tes notifications. Tu peux le réafficher avec **afficherCanal**.
+3. Vérifie le déclencheur : icône **réveil** à gauche → une ligne `moteurNotifications`, « Basé sur le temps », toutes les 30 minutes.
+4. **Déployer → Gérer les déploiements → crayon → Nouvelle version → Déployer** (pour les boutons de test de l'app).
+
+### 3. S'abonner dans ntfy (sur le Pixel)
+
+1. Ouvre l'app **ntfy** → bouton **+** (en bas à droite).
+2. **Topic name** : colle le nom du canal. Laisse **Use another server** décoché (serveur ntfy.sh).
+3. **Subscribe**. Le message de bienvenue « Le garage est branché… » doit déjà y être.
+4. Conseillé : dans ntfy, Réglages → autorise les notifications, et laisse ntfy « sans restriction » pour la batterie
+   (Paramètres Android → Applications → ntfy → Batterie), sinon les messages peuvent arriver en retard.
+
+### Pour tester les textes
+
+- Dans l'app : Réglages → Notifications → **Essayer** à côté de chaque type (message « [Test] … » tout de suite, avec tes vrais chiffres).
+- Dans l'éditeur : la fonction **testerToutesLesNotifications** envoie un exemple de chaque type d'un coup.
+- Les essais sont notés dans l'onglet **Notifications** du Sheet (type « test … ») et ne comptent pas dans la limite par jour.
+
+Pour arrêter complètement les notifications : supprime le déclencheur `moteurNotifications` (icône réveil → ⋮ → Supprimer),
+ou décoche tous les types dans les Réglages de l'app.
+
 ## En cas de problème
 
 | Message dans l'app | Que faire |

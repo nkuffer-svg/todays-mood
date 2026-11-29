@@ -22,7 +22,8 @@ Pixel 8 Pro
         ├─► Open-Meteo (météo du jour, gratuit, sans clé)
         └─► Apps Script (Web App) ──► Google Sheet (données)
                                    ├─► Google Drive (photos)
-                                   └─► API Netatmo (station de la maison, version 5)
+                                   ├─► API Netatmo (station de la maison, version 5)
+                                   └─► ntfy.sh (notifications, version 6) ──► app ntfy du Pixel
 ```
 
 ### Front (dossier racine du dépôt)
@@ -39,7 +40,7 @@ Pixel 8 Pro
 ### Back (dossier `apps-script/` du dépôt)
 
 - **Google Apps Script** lié au Google Sheet « Today's Mood – données », déployé en **Application Web** (exécuter en tant que : moi ; accès : tout le monde).
-- L'utilisateur **copie-colle** le code de `apps-script/` dans l'éditeur Apps Script. Garde peu de fichiers (`Code.gs`, éventuellement un ou deux autres), et rappelle-lui à chaque modification de faire « Gérer les déploiements → Modifier → Nouvelle version » pour garder la même URL.
+- L'utilisateur **copie-colle** le code de `apps-script/` dans l'éditeur Apps Script. Garde peu de fichiers (`Code.gs` et, depuis la version 6, `Notifications.gs`), et rappelle-lui à chaque modification de faire « Gérer les déploiements → Modifier → Nouvelle version » pour garder la même URL.
 - **Sécurité** : chaque requête contient un **jeton secret** (longue chaîne aléatoire). Le jeton est stocké côté Apps Script dans les Propriétés du script, et côté téléphone dans les Réglages de l'app (saisi une fois par l'utilisateur). **Le jeton ne doit jamais apparaître dans le dépôt** : le dépôt est public (GitHub Pages gratuit).
 - **CORS** : appeler la Web App avec `fetch` en POST et `Content-Type: text/plain;charset=utf-8` (corps JSON en texte) pour éviter la requête préalable OPTIONS. Réponses en JSON via `ContentService`.
 - **Sauvegarde automatique** (version 3, partie B) : la fonction `sauvegarder` copie le classeur dans un dossier Drive « Today's Mood – sauvegardes », nommé « Today's Mood – sauvegarde AAAA-MM-JJ », et ne garde que les **12 copies** les plus récentes (les autres vont à la corbeille de Drive). Un déclencheur hebdomadaire (dimanche vers 23 h, fuseau du projet) est installé en lançant **une seule fois** `installerSauvegarde` depuis l'éditeur (relançable sans doublon ; fait aussi une première sauvegarde). La date de la dernière sauvegarde est gardée dans les Propriétés du script (`DERNIERE_SAUVEGARDE`), renvoyée par `lire` et `ping`, et affichée dans les Réglages de l'app (avec un avertissement au-delà de 8 jours).
@@ -64,6 +65,25 @@ Pixel 8 Pro
 - Côté app : relevés de la fiche du jour à l'ouverture de l'onglet Matin ou Soir dès qu'une heure de relevé est passée (7 h, 8 h, 16 h, 20 h) ; une récupération automatique ne remplit que les champs vides. Si Netatmo ne répond pas : message, bouton « Réessayer », saisie manuelle possible, et l'app réessaie au plus tôt 10 minutes plus tard (au retour dans l'app, au retour du réseau, chaque minute si l'onglet est ouvert) ; si les clés manquent, pas de nouvel essai automatique avant 6 h. Modules détectés gardés sur le téléphone (réglage local `netatmoModules`).
 - **Rattrapage rétroactif** (une fois par jour, après la météo) : les fiches **déjà existantes** reçoivent l'historique Netatmo (intérieur 7 h / 20 h, vent 8 h / 16 h, et plus tard extérieur et pluie), à partir de la date d'installation de chaque module, par lots de 31 dates. Jamais de nouvelle fiche.
 
+### Notifications taquines (version 6)
+
+- **Mécanique** : tout se passe côté Apps Script, dans un **second fichier `Notifications.gs`** (à côté de `Code.gs`, même projet). La fonction `installerNotifications` (à lancer une fois depuis l'éditeur) crée un **canal secret** `todaysmood-` + 16 caractères aléatoires, rangé dans les Propriétés du script (`NTFY_CANAL`, **jamais dans le dépôt**, jamais renvoyé en entier à l'app), installe un **déclencheur toutes les 30 minutes** sur `moteurNotifications` (relançable sans doublon) et envoie un message de bienvenue. L'utilisateur s'abonne à ce canal dans l'app Android **ntfy** (serveur ntfy.sh). `afficherCanal` réaffiche le nom ; `testerToutesLesNotifications` envoie un exemple de chaque type.
+- **Envoi** : POST JSON sur `https://ntfy.sh/` (`topic`, `title`, `message`, `tags`, `priority`, `icon` = icône de l'app, `click` = adresse de l'app + `?onglet=…`). L'adresse de l'app est envoyée par l'app elle-même dans le réglage partagé `adresseApp` (repli : l'adresse GitHub Pages du README). L'app, ouverte avec `?onglet=matin|journee|soir|whatsup|perso`, va directement sur cet onglet (Perso demande l'empreinte).
+- **Moteur de règles** (`executerMoteur_`) : lit le Sheet (fiches, marches, tentations, défis, bois, réglages), Netatmo (vent actuel de l'anémomètre, `dashboard_data`) et Open-Meteo (vent actuel en secours, prévisions du jour), au lieu fixe des Réglages (sinon Lavaux) — le GPS n'existe pas côté serveur. Jour de la fiche selon l'heure de bascule.
+- **Journal** : onglet `Notifications` (date, heure, type, texte), lu pour éviter les doublons. Types écrits : `eau 11 h` / `eau 15 h` / `eau 18 h`, `defi`, `defi victoire AAAA-MM`, `bise`, `becane`, `bois <période>`, `love`, `serie`, et `test …` pour les essais (non comptés).
+- **Garde-fous** : heures calmes de **21 h 30 à 7 h** (réglables, `notifCalmeDebut` / `notifCalmeFin`) ; **4 par jour au maximum** (`notifMax`, tests non comptés) ; priorité **Love is in the Air > série en danger > défi > eau > bise > bécane > réserve de bois** : dans un même passage les plus prioritaires partent d'abord, et une place est **gardée** pour Love is in the Air et la série tant qu'ils sont encore possibles dans la journée ; chaque type au plus une fois par créneau ; un interrupteur par type (`notifTypes`, JSON `{type: false}` pour couper). Les phrases sont tirées au hasard **sans répéter les 3 dernières** du même type (Propriété `NOTIF_DERNIERES`).
+- **Jamais de contenu de l'onglet Perso** dans un message (serveur public, écran verrouillé) : Love is in the Air regarde seulement si `mylove` est vide.
+- **Les règles** (créneau = début + durée pendant laquelle le moteur peut encore l'envoyer) :
+  - **Eau** : créneaux 11 h, 15 h, 18 h (2 h) ; si l'eau bue < 70 % du rythme attendu (objectif réparti linéairement de 7 h à 21 h). Lien : Journée.
+  - **Défi du mois** : créneau 17 h (3 h) ; si la progression a plus de 15 points de retard sur une cadence régulière (part du mois écoulée), au plus une fois tous les 3 jours, pas si le défi est déjà raté. **Victoire** : une fois par défi (« Faire X fois » dès la cible atteinte ; les autres types le mois suivant, une fois réussis), créneau 9 h–21 h. Lien : What's up.
+  - **Bise du matin** : créneau 7 h (2 h) ; anémomètre Netatmo, sinon Open-Meteo ; mêmes seuils que l'app. Lien : Matin.
+  - **La bécane t'attend** : créneau 7 h 30 (2 h) ; prévision max ≥ 15 °C, ≥ 4 h de soleil, pluie < 0,5 mm et probabilité < 40 % ; jamais un jour de bise. Lien : What's up.
+  - **Réserve de bois** : n'importe quand hors heures calmes, **une seule fois** quand la réserve (même calcul que l'app) passe sous 15 feux ; de nouveau seulement après une nouvelle livraison ou un stock vide. Lien : What's up.
+  - **Love is in the Air** : créneau 13 h (2 h) ; si My Love est vide aujourd'hui ; textes volontairement discrets. Lien : Perso.
+  - **Série en danger** : créneau 20 h (1 h 30) ; parmi guitare, eau, marche, journal, la plus longue série (≥ 2 jours) pas encore validée aujourd'hui ; une seule notification. Liens : What's up (guitare), Journée (eau, marche), Soir (journal).
+- **Le ton** : très taquin, dans l'esprit des rubriques (Who's the Boss, Fangio ou Rossi, Tu grattes ou quoi ?), au moins 8 phrases par type avec les vrais chiffres (`PHRASES` dans `Notifications.gs`). **Série guitare** : ton nettement plus trash et provocateur, gros mots bienvenus, sans méchanceté gratuite (demande explicite de l'utilisateur). Autres séries : taquin sans être trash. Titres : « Quoi dans le goulot ? », « Défi du mois », « Défi réussi ! », « Bise du matin », « Fangio ou Rossi ? », « Burn on the fire », « Love is in the Air », « Tu grattes ou quoi ? », « Série en danger ».
+- **Réglages de l'app** (carte « Notifications ») : état (installées, canal masqué, moteur actif), bouton **« Envoyer une notification de test »**, un interrupteur et un bouton **« Essayer »** par type (envoie tout de suite un exemple avec les vrais chiffres, sans tenir compte de l'heure ni des conditions, titre « [Test] … »), heures calmes, maximum par jour. Action `notifier` de la Web App (`{ regle: 'test' | 'eau' | … }`) ; `ping` renvoie `notifications: { installe, declencheur, canal (masqué) }`.
+
 ### Bise, lune, solstices (calculés, version 3)
 
 - **Bise** : vent du nord-est (direction entre 20° et 100°) à 15 km/h ou plus (seuils réglables : `biseVitesse`, `biseDirMin`, `biseDirMax`). Pas stockée : calculée à partir du vent du relevé — celui de l'**anémomètre Netatmo en priorité** (`nt8_vent`, `nt16_vent`, avec la petite mention « Vent mesuré par ton anémomètre »), Open-Meteo en secours (version 5). Pastille allumée en laiton « Bise · 22 km/h NE » ; sinon pastille discrète « Vent 12 km/h SO ». À côté : pastille de pression « 1 021 hPa ↗ ». Points cardinaux en français (N, NE, E, SE, S, SO, O, NO).
@@ -77,7 +97,7 @@ Pixel 8 Pro
 - **Totaux calculés, jamais stockés** : chaque fiche ne contient que les valeurs du jour. L'app calcule « Aujourd'hui / Ce mois / Total ».
 - **Chaque compteur a un bouton −1** (ou « annuler le dernier ajout » pour l'eau).
 - **Thème sombre permanent.**
-- **Pas de notifications** : l'utilisateur utilise une alarme Android.
+- **Notifications** (version 6) : uniquement les notifications taquines envoyées par Apps Script via **ntfy** (voir « Notifications taquines ») ; pas de notification envoyée par l'app elle-même.
 
 ## 4. Écran d'ouverture : pensée du jour
 
@@ -234,7 +254,7 @@ Titre de l'écran : « What's up Today ? » (Bebas Neue).
 - **Mémos marqués** : vue de tous les Récits et My Love marqués Favori ou Piment, filtrable.
 - **Export Word** : un fichier .docx des mémos marqués (date, type, marque, texte), à importer dans OneNote. Option « seulement depuis le dernier export ».
 - **Pensées favorites** : liste avec auteur.
-- **Réglages** : heure de bascule (4 h), objectif d'eau (2 L), pastilles de catégorie (ajout, renommage, masquage), durée de la pensée (30 s), position météo (GPS ou lieu fixe), noms proposés pour « Who's the cook ? », seuils de la bise (15 km/h, de 20° à 100°), seuils de la maison (CO2 élevé dès 1200 ppm, air sec sous 35 %), feux par stère (20), bouton « Tester Netatmo » (station et modules détectés), dates de début et de fin de l'hiver (1er octobre et 30 avril), reports de saison (feux et barbecues faits avant l'app), date de la dernière sauvegarde du classeur (affichage), objectif de cagnotte (nom, montant, date de début, bouton « Nouvel objectif »), défi du mois (mois en cours ou suivant, type, compteur ou condition, cible, libellé), heure du soir (18 h, pour les voyants et le bilan du dimanche), vibration (oui / non), médailles du garage (ouvrir la vitrine), outils de test (simulation de date, forcer une médaille), URL de la Web App Apps Script, jeton secret, réenregistrement de l'empreinte.
+- **Réglages** : heure de bascule (4 h), objectif d'eau (2 L), pastilles de catégorie (ajout, renommage, masquage), durée de la pensée (30 s), position météo (GPS ou lieu fixe), noms proposés pour « Who's the cook ? », seuils de la bise (15 km/h, de 20° à 100°), seuils de la maison (CO2 élevé dès 1200 ppm, air sec sous 35 %), feux par stère (20), bouton « Tester Netatmo » (station et modules détectés), dates de début et de fin de l'hiver (1er octobre et 30 avril), reports de saison (feux et barbecues faits avant l'app), date de la dernière sauvegarde du classeur (affichage), objectif de cagnotte (nom, montant, date de début, bouton « Nouvel objectif »), défi du mois (mois en cours ou suivant, type, compteur ou condition, cible, libellé), heure du soir (18 h, pour les voyants et le bilan du dimanche), vibration (oui / non), notifications (test, interrupteurs et essais par type, heures calmes, maximum par jour), médailles du garage (ouvrir la vitrine), outils de test (simulation de date, forcer une médaille), URL de la Web App Apps Script, jeton secret, réenregistrement de l'empreinte.
 
 ## 8. Direction visuelle « Garage vintage »
 
@@ -302,7 +322,7 @@ Ambiance : tableau de bord de moto ancienne, adulte et chaleureux, **pas « joue
 
 ## 9. Structure du Google Sheet
 
-Classeur « Today's Mood – données », 9 onglets. Première ligne = en-têtes. Dates au format `AAAA-MM-JJ`.
+Classeur « Today's Mood – données », 10 onglets. Première ligne = en-têtes. Dates au format `AAAA-MM-JJ`.
 
 | Onglet | Une ligne = | Colonnes |
 |---|---|---|
@@ -315,6 +335,7 @@ Classeur « Today's Mood – données », 9 onglets. Première ligne = en-têtes
 | `Defis` (v4 B) | un défi du mois | mois, type, compteur, cible, libelle, resultat |
 | `Bois` (v5 A) | une livraison de bois | date, steres |
 | `Medailles` (v5 B) | une médaille obtenue | id, date (d'obtention) |
+| `Notifications` (v6) | une notification envoyée | date, heure, type, texte |
 
 Colonnes de `Fiches` : date, modifie_le, pensee_id, meteo_tmin, meteo_tmax, meteo_pluie_mm, meteo_soleil_h, meteo_nuages_pct, meteo_code, meteo_ressenti, photo_ciel, photo_jour, humeur_matin, humeur_soir, energie, inspiration, energie_sexuelle, bilan, evt_appreciation, evt_categorie, evt_texte, accord_parole, accord_personnel, accord_supposition, accord_mieux, pas, natation_m, eau_ml, cafe, deca, biere, vin, biscotte_1, biscotte_2, recit, recit_favori, recit_piment, mylove, mylove_favori, mylove_piment, puis (version 2, **toujours ajoutées à la fin**, sans déplacer les colonnes existantes) : cuisine, repas_type, guitare, feux_poele, barbecues, deplacement, puis (version 3, à la fin) : meteo8_temp, meteo8_nuages, meteo8_pluie, meteo8_code, meteo8_vent, meteo8_vent_dir, meteo8_pression, meteo16_temp, meteo16_nuages, meteo16_pluie, meteo16_code, meteo16_vent, meteo16_vent_dir, meteo16_pression, meteo_soir_ressenti, coucher_soleil, duree_jour_min, lune_phase, lune_pct, photo_ciel_soir, puis (version 3, partie B, à la fin) : mot_du_jour, puis (version 4, partie A, à la fin) : ecran_min, chien_balades, chien_education, sommeil_coucher, sommeil_lever, sommeil_duree_min, sommeil_qualite, puis (version 5, partie A, à la fin) : maison7_temp, maison7_hum, maison7_co2, maison20_temp, maison20_hum, maison20_co2, maison_source (`netatmo` ou `manuel`), nt8_vent, nt8_vent_dir, nt16_vent, nt16_vent_dir, nt8_temp_ext, nt16_temp_ext, nt_pluie_jour (les trois dernières pour le futur module extérieur et le pluviomètre).
 
@@ -322,7 +343,7 @@ Colonnes de texte : `coucher_soleil` (« HH:MM »), `photo_ciel_soir` (lien Driv
 
 Version 4, partie B : deux nouveaux onglets créés automatiquement par l'Apps Script, `Tentations` (une tentation : id, date, gagnant `me`/`plaisir`, quoi, montant_chf numérique) et `Defis` (un défi par mois : mois « AAAA-MM », type, compteur, cible numérique, libelle, resultat). Ils sont envoyés et relus comme les marches (`tentations` / `tentationsSupprimes`, `defis` / `defisSupprimes` dans `enregistrer`, et dans la réponse de `lire`).
 
-L'Apps Script ajoute automatiquement à droite toute colonne attendue qui manque. Tous les totaux restent calculés, jamais stockés. L'onglet `Reglages` reçoit les réglages partagés (bascule, objectif d'eau, durée de la pensée, position météo, dernier export, cuisiniers, dates de l'hiver, reports de saison, heure du soir, seuils de la bise, objectif de cagnotte, seuils CO2 et humidité, feux par stère, dates de stock vide), jamais l'URL ni le jeton (ni la vibration, propre au téléphone).
+L'Apps Script ajoute automatiquement à droite toute colonne attendue qui manque. Tous les totaux restent calculés, jamais stockés. L'onglet `Reglages` reçoit les réglages partagés (bascule, objectif d'eau, durée de la pensée, position météo, dernier export, cuisiniers, dates de l'hiver, reports de saison, heure du soir, seuils de la bise, objectif de cagnotte, seuils CO2 et humidité, feux par stère, dates de stock vide, réglages des notifications, adresse de l'app), jamais l'URL ni le jeton (ni la vibration, propre au téléphone).
 
 Les données numériques restent numériques (pour les futurs graphiques). Une valeur non saisie reste vide (pas de 0).
 
@@ -354,5 +375,8 @@ Les étapes 1 à 7 sont terminées.
 ### Version 5
 - **Partie A — Netatmo, la maison et le poêle** : connexion Netatmo côté Apps Script (refresh token dans les Propriétés du script, renouvellement automatique, découverte des modules, `getmeasure`), carte La maison (Matin 7 h, Soir 20 h : température, humidité, CO2, écarts, pastilles CO2 et air sec, saisie à la main), vent de l'anémomètre en priorité pour la bise, place prévue pour le module extérieur et le pluviomètre, L'effet poêle, La réserve de bois (onglet `Bois`), rattrapage rétroactif, nouvelles colonnes à la fin de `Fiches`.
 - **Partie B — médailles et livre de bord** : médailles du garage (12 + 3 secrètes, calculées rétroactivement, onglet `Medailles`, vitrine, animation, médaille forcée pour les tests), livre de bord annuel en Word (proposé le 31 décembre, disponible dans l'Historique pour toute année, sans contenu Perso).
+
+### Version 6
+- **Notifications taquines** via ntfy : canal secret dans les Propriétés du script, déclencheur toutes les 30 minutes, moteur de règles (eau, défi, bise, bécane, réserve de bois, Love is in the Air, série en danger), garde-fous (heures calmes, 4 par jour, priorités, un envoi par créneau, interrupteurs), journal `Notifications`, phrases taquines (série guitare en mode trash), ouverture de l'app sur le bon onglet, carte Réglages avec tests.
 
 Plus tard (hors périmètre pour l'instant) : graphiques de tendances (humeur × météo, matin × soir, accords dans le temps).

@@ -27,7 +27,7 @@ import { attendreAucunEcran } from './ecran.js';
 import { afficherPensee, ouvrirFavoris } from './ecran-pensee.js';
 import { ouvrirHistorique } from './ecran-historique.js';
 
-export const VERSION = 'v5b-1';
+export const VERSION = 'v6-1';
 
 const etat = {
   aujourdhui: null, // jour courant selon l'heure de bascule
@@ -1069,6 +1069,16 @@ async function demarrer() {
     history.replaceState(null, '', location.pathname);
     await executerRaccourci(raccourci);
   }
+  // Ouverture depuis une notification ntfy (lien « Click ») : directement sur le bon onglet.
+  const ongletDemande = params.get('onglet');
+  if (ongletDemande && ONGLETS.some((o) => o.id === ongletDemande)) {
+    history.replaceState(null, '', location.pathname);
+    demandeEmpreinte = ongletDemande === 'perso';
+    await allerA(etat.aujourdhui, { onglet: ongletDemande });
+  }
+  // L'adresse de l'app est transmise au Sheet : les notifications s'en servent pour leurs liens.
+  const adresse = location.origin + location.pathname.replace(/index\.html$/, '');
+  if (!simulationActive() && /^https:/.test(adresse) && reglage('adresseApp') !== adresse) definirReglage('adresseApp', adresse);
   const ouvertParPartage = params.has('partage') || params.has('erreur-partage');
   if (ouvertParPartage) {
     history.replaceState(null, '', location.pathname);

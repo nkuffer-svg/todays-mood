@@ -18,6 +18,7 @@ export const REGLAGES_PARTAGES = [
   'biseVitesse', 'biseDirMin', 'biseDirMax',
   'cagnotteNom', 'cagnotteMontant', 'cagnotteDebut',
   'co2Max', 'humMin', 'feuxParStere', 'boisVides',
+  'notifTypes', 'notifCalmeDebut', 'notifCalmeFin', 'notifMax', 'adresseApp',
 ];
 
 const cache = { ...DEFAUTS };
