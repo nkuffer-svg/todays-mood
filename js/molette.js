@@ -29,13 +29,33 @@ export function molette({ valeurs, valeur, etiquette, format, onChange }) {
     items.forEach((it, k) => it.classList.toggle('choisi', k === i));
     liste.setAttribute('aria-valuetext', format(valeurs[i]));
   }
+  // Seul un geste de l'utilisateur (doigt, souris, clavier) peut changer la valeur enregistrée.
+  // Les défilements qui viennent du navigateur ou du code (calage à l'affichage, regler) ne
+  // doivent JAMAIS déclencher onChange : sinon, à l'ouverture de l'onglet, la molette pouvait
+  // prendre sa position de départ (en haut) pour un choix et effacer la valeur enregistrée.
+  let geste = false;
+  let doigtPose = false;
+  const poser = () => { geste = true; doigtPose = true; };
+  const lever = () => { doigtPose = false; };
+  for (const type of ['pointerdown', 'touchstart']) liste.addEventListener(type, poser, { passive: true });
+  for (const type of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) liste.addEventListener(type, lever, { passive: true });
+  liste.addEventListener('wheel', () => { geste = true; }, { passive: true });
+
   function aller(i, lisse = true) {
+    geste = true;
     const j = Math.max(0, Math.min(valeurs.length - 1, i));
     liste.scrollTo({ top: j * H, behavior: lisse ? 'smooth' : 'auto' });
     if (!lisse) arreter();
   }
   function arreter() {
     const i = Math.max(0, Math.min(valeurs.length - 1, Math.round(liste.scrollTop / H)));
+    if (!geste) {
+      // Défilement qui ne vient pas de l'utilisateur : on remet la molette sur la valeur enregistrée.
+      if (i !== index) positionner();
+      marquer(index);
+      return;
+    }
+    if (!doigtPose) geste = false; // le geste se termine quand le doigt est levé et la molette arrêtée
     marquer(i);
     if (i === index) return;
     index = i;
@@ -55,9 +75,16 @@ export function molette({ valeurs, valeur, etiquette, format, onChange }) {
     if (e.key === 'ArrowDown') { e.preventDefault(); aller(index + 1); }
   });
 
+  /** Place la molette sur la valeur enregistrée (sans rien enregistrer). */
+  function positionner() {
+    liste.scrollTop = index * H;
+  }
+
   marquer(index);
-  // La position ne peut être réglée qu'une fois la molette dans la page.
-  requestAnimationFrame(() => { liste.scrollTop = index * H; });
+  // La position ne peut être réglée qu'une fois la molette dans la page et mesurée :
+  // on la (re)place à l'affichage et à chaque changement de taille, tant qu'aucun geste n'est en cours.
+  requestAnimationFrame(positionner);
+  if ('ResizeObserver' in window) new ResizeObserver(() => { if (!geste) positionner(); }).observe(liste);
 
   return {
     noeud,
@@ -67,7 +94,7 @@ export function molette({ valeurs, valeur, etiquette, format, onChange }) {
       if (i < 0 || i === index) return;
       index = i;
       marquer(i);
-      liste.scrollTop = i * H;
+      positionner();
     },
   };
 }
