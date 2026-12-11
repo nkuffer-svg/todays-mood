@@ -1784,3 +1784,35 @@ h1 { white-space: nowrap; }
 .ecart-activite { margin-left: auto; font-family: var(--titre); font-size: 18px; letter-spacing: 0.04em; color: var(--texte-2); }
 .ecart-activite.plus { color: var(--vert); }
 .ecart-activite.moins { color: var(--rouge); }
+
+/* ---------- Tableau de bord Perso (version 8) ---------- */
+
+.tableau-perso h2 { margin: 0; }
+.tableau-perso-bascule {
+  all: unset; box-sizing: border-box; width: 100%; min-height: 44px; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font: inherit; color: inherit; letter-spacing: inherit;
+}
+.tableau-perso-bascule:focus-visible { outline: 2px solid var(--laiton); outline-offset: 4px; border-radius: 6px; }
+.tableau-perso-bascule .icone { width: 20px; height: 20px; color: var(--laiton); }
+.tableau-perso-contenu > .segments { margin-top: 12px; }
+.bloc-perso { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--bordure); }
+.bloc-perso h3 {
+  margin: 0 0 8px; font-family: var(--titre); font-weight: 400; font-size: 20px;
+  letter-spacing: 0.08em; color: var(--laiton-clair);
+}
+.bloc-perso .plaque { margin: 4px 0 10px; }
+.energie-resume { display: flex; align-items: center; gap: 12px; margin: 10px 0 4px; }
+.energie-resume .totaux-energie { flex: 1; grid-template-columns: 1fr; margin: 0; }
+.tachy-mois { display: flex; flex-direction: column; align-items: center; flex: none; }
+.tachy-mois .cadran-fixe { width: 112px; height: 112px; }
+.tachy-mois .cadran-fixe .zone-chiffre { pointer-events: none; }
+.tachy-legende { margin: 4px 0 0; text-align: center; font-family: var(--etroit); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-2); }
+.tachy-legende small { text-transform: none; letter-spacing: 0; color: var(--texte-discret); }
+.colonnes-perso .axe { stroke: var(--bordure-forte); stroke-width: 1; }
+.colonnes-perso .colonne.creme { fill: var(--creme); }
+.colonnes-perso .colonne.laiton { fill: var(--laiton); }
+.graphique-tendance .date-axe.centre { text-anchor: middle; }
+.memo-long { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 10px 12px; background: var(--creux); border: 1px solid var(--bordure); border-radius: 10px; }
+.memo-long p { margin: 0; font-size: 14px; }
+.memo-long strong { color: var(--laiton-clair); }

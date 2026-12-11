@@ -24,7 +24,7 @@ function carteTendance(titre, nomIcone, ...contenu) {
     ...contenu.filter(Boolean));
 }
 
-const phrase = (texte) => el('p', { class: 'phrase-tendance' }, texte);
+export const phrase = (texte) => el('p', { class: 'phrase-tendance' }, texte);
 
 function pasAssez(n, quoi = 'jours') {
   return el('p', { class: 'etat-vide' }, `Pas encore assez de ${quoi} pour cette période (${n} / ${MIN_JOURS}). Reviens dans quelques jours, ou choisis une période plus longue.`);
@@ -34,7 +34,7 @@ function pasAssez(n, quoi = 'jours') {
  * Barres horizontales sur une échelle min → max, avec un repère (la moyenne générale).
  * items : [{ libelle, moyenne|null, n, icone? }]
  */
-function barres(items, { min = 1, max = 9, reference = null, format = (m) => `${nf.format(m)} · ${motHumeur(m)}` } = {}) {
+export function barres(items, { min = 1, max = 9, reference = null, format = (m) => `${nf.format(m)} · ${motHumeur(m)}` } = {}) {
   const position = (v) => `${Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100))}%`;
   return el('ul', { class: 'barres-tendance' }, ...items.map((it) => el('li', {},
     el('span', { class: 'barre-libelle' }, it.icone ? icone(it.icone, 'petite') : null, it.libelle),
@@ -46,12 +46,12 @@ function barres(items, { min = 1, max = 9, reference = null, format = (m) => `${
       it.moyenne != null ? el('small', {}, ` · ${it.n} j`) : null))));
 }
 
-function legende(...entrees) {
+export function legende(...entrees) {
   return el('p', { class: 'legende-tendance' }, ...entrees.flatMap(([classe, texte]) => [el('span', { class: 'puce-legende ' + classe }), texte]));
 }
 
 /** Courbes dans le temps (une ou plusieurs séries), y de ymin à ymax. Les trous ne sont pas reliés. */
-function courbes(points, series, { ymin = 1, ymax = 9, graduations = [3, 6, 9], hauteur = 150, marques = null, format = String } = {}) {
+export function courbes(points, series, { ymin = 1, ymax = 9, graduations = [3, 6, 9], hauteur = 150, marques = null, format = String } = {}) {
   const L = 320;
   const H = hauteur;
   const g = 26; // marge gauche (graduations)

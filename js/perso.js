@@ -4,6 +4,9 @@ import { el, icone, carte, clac } from './ui.js';
 import { creerJauge } from './jauge.js';
 import { carteMemo } from './onglets.js';
 import * as verrou from './verrou.js';
+import { carteTableauPerso, replierTableau } from './tableau-perso.js';
+import { serieMyLove } from './perso-stats.js';
+import { plaque } from './series.js';
 
 const fmt = new Intl.NumberFormat('fr-CH', { maximumFractionDigits: 0 });
 
@@ -73,7 +76,7 @@ function piston(n) {
   return dessin;
 }
 
-function carteBiscotte(ctx) {
+function carteBiscotte(ctx, surChangement) {
   const colonnes = [];
   const somme = el('dl', { class: 'totaux totaux-somme' });
 
@@ -96,6 +99,7 @@ function carteBiscotte(ctx) {
       const v = Math.max(0, (ctx.fiche[champ] || 0) + delta);
       await ctx.modifier(champ, v === 0 ? null : v);
       actualiser();
+      surChangement();
     };
     moins.addEventListener('click', () => changer(-1));
     const grand = el('button', { type: 'button', class: 'bouton-biscotte', 'aria-label': `Happy Dicky ${n} : plus un`, onClick: () => changer(1) },
@@ -126,18 +130,36 @@ function carteBiscotte(ctx) {
 /* ---------- Onglet ---------- */
 
 export function cartesPerso(ctx) {
-  if (!verrou.estDeverrouille()) return carteVerrou(ctx);
+  if (!verrou.estDeverrouille()) {
+    replierTableau(); // au prochain déverrouillage, le tableau de bord repart replié
+    return carteVerrou(ctx);
+  }
+  const tableau = carteTableauPerso(ctx);
+  let attente = null;
+  const plusTard = () => { clearTimeout(attente); attente = setTimeout(tableau.rafraichir, 800); };
+  const memo = carteMemo(ctx, {
+    champ: 'mylove', titre: 'My Love', id: 'carte-mylove',
+    vide: ['Aucun mémo aujourd’hui. Dans l’Enregistreur : ', el('strong', {}, 'Partager → Transcription → Today’s Mood → My Love'), '.'],
+  });
+  // Série « My Love · N jours d'affilée », sous le mémo (jamais affichée ailleurs que dans Perso).
+  const zoneSerie = el('div');
+  memo.append(zoneSerie);
+  const majSerie = async () => {
+    const fiches = (await ctx.fiches()).filter((f) => f.date !== ctx.fiche.date).concat([ctx.fiche]);
+    zoneSerie.replaceChildren(plaque(serieMyLove(fiches, ctx.date), 'My Love') || '');
+  };
+  majSerie();
+  memo.addEventListener('input', () => { clearTimeout(memo.attenteSerie); memo.attenteSerie = setTimeout(() => { majSerie(); plusTard(); }, 800); });
+  memo.addEventListener('click', (e) => { if (e.target.closest('.marques')) plusTard(); });
   return [
     carte('Énergie sexuelle', creerJauge({
       titre: 'Énergie sexuelle', nomCadran: 'Énergie sexuelle', variante: 'comptetours',
       libelles: ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
       valeur: ctx.fiche.energie_sexuelle,
-      onChange: (v) => ctx.modifier('energie_sexuelle', v),
+      onChange: async (v) => { await ctx.modifier('energie_sexuelle', v); plusTard(); },
     })),
-    carteBiscotte(ctx),
-    carteMemo(ctx, {
-      champ: 'mylove', titre: 'My Love', id: 'carte-mylove',
-      vide: ['Aucun mémo aujourd’hui. Dans l’Enregistreur : ', el('strong', {}, 'Partager → Transcription → Today’s Mood → My Love'), '.'],
-    }),
+    carteBiscotte(ctx, plusTard),
+    memo,
+    tableau.noeud,
   ];
 }

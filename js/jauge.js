@@ -92,6 +92,15 @@ function dessinerCadran(nomCadran, variante) {
   return { s, aiguille, valeurBas, marqueurs, zonesAppui };
 }
 
+/** Petit cadran fixe (non réglable) qui montre une valeur, éventuellement décimale (ex. une moyenne). */
+export function cadranFixe(valeur, { variante = 'comptetours', nomCadran = '' } = {}) {
+  const { s, aiguille, valeurBas } = dessinerCadran(nomCadran, variante);
+  aiguille.style.transform = `rotate(${valeur == null ? ANGLE_REPOS : angleDe(Math.min(9, Math.max(1, valeur)))}deg)`;
+  if (valeurBas) valeurBas.textContent = valeur == null ? '–' : new Intl.NumberFormat('fr-CH', { maximumFractionDigits: 1 }).format(valeur);
+  s.classList.add('cadran-fixe');
+  return s;
+}
+
 /**
  * @param {object} o
  * @param {string} o.titre        Titre de la carte (« Humeur du matin »)

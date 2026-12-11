@@ -4,7 +4,7 @@
 'use strict';
 importScripts('./db.js');
 
-const VERSION = 'v7b-1';
+const VERSION = 'v8a-1';
 const CACHE = 'todays-mood-' + VERSION;
 const CACHE_POLICES = 'todays-mood-polices';
 const FICHIERS = [
@@ -27,6 +27,8 @@ const FICHIERS = [
   './js/donnees.js',
   './js/ecran-pensee.js',
   './js/ecran-tendances.js',
+  './js/perso-stats.js',
+  './js/tableau-perso.js',
   './js/ecran.js',
   './js/ecran-historique.js',
   './js/ecran-medailles.js',

@@ -27,7 +27,7 @@ import { attendreAucunEcran } from './ecran.js';
 import { afficherPensee, ouvrirFavoris } from './ecran-pensee.js';
 import { ouvrirHistorique } from './ecran-historique.js';
 
-export const VERSION = 'v7b-1';
+export const VERSION = 'v8a-1';
 
 const etat = {
   aujourdhui: null, // jour courant selon l'heure de bascule
@@ -688,6 +688,9 @@ const ctx = {
   /** Tendances de pression et durées du jour gardées sur le téléphone, pour une date. */
   meteoExtra: (date) => extrasMeteo()[date] || {},
   get aujourdhui() { return etat.aujourdhui; },
+  /** Jour affiché. */
+  get date() { return etat.date; },
+  allerA: (date, onglet) => allerA(date, { onglet }),
   get netatmo() { return etat.date === etat.aujourdhui ? netatmoEtat : { etat: 'repos' }; },
   releverMaison: () => netatmoAutomatique(true),
   bois: {
