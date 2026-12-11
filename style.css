@@ -1776,3 +1776,11 @@ h1 { white-space: nowrap; }
 .accord-tendance-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .accord-nom { font-weight: 600; font-size: 15px; color: var(--texte); }
 .accord-moyenne { font-family: var(--titre); font-size: 20px; letter-spacing: 0.04em; color: var(--laiton-clair); white-space: nowrap; }
+.graphique-tendance .marque { stroke: #E8862E; stroke-width: 2; stroke-linecap: round; }
+.puce-legende.feu { width: 3px; height: 12px; border-radius: 1px; background: #E8862E; }
+.bloc-activite + .bloc-activite { margin-top: 6px; }
+.bloc-activite .sous-titre-champ { display: flex; align-items: center; gap: 4px; }
+.bloc-activite .sous-titre-champ .icone { width: 16px; height: 16px; color: var(--laiton); }
+.ecart-activite { margin-left: auto; font-family: var(--titre); font-size: 18px; letter-spacing: 0.04em; color: var(--texte-2); }
+.ecart-activite.plus { color: var(--vert); }
+.ecart-activite.moins { color: var(--rouge); }

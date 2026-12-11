@@ -6,7 +6,9 @@ import { depuisTexte } from './jour.js';
 import {
   PERIODES, MIN_JOURS, MIN_PAR_GROUPE, fichesDeLaPeriode, motHumeur,
   humeurMeteo, matinSoir, parSemaine, accordsDansLeTemps, sommeilHumeur,
+  activiteHumeur, luneHumeur, maisonPoele,
 } from './tendances.js';
+import { lune } from './astro.js';
 
 const nf = new Intl.NumberFormat('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const fmtJour = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short' });
@@ -49,7 +51,7 @@ function legende(...entrees) {
 }
 
 /** Courbes dans le temps (une ou plusieurs séries), y de ymin à ymax. Les trous ne sont pas reliés. */
-function courbes(points, series, { ymin = 1, ymax = 9, graduations = [3, 6, 9], hauteur = 150 } = {}) {
+function courbes(points, series, { ymin = 1, ymax = 9, graduations = [3, 6, 9], hauteur = 150, marques = null, format = String } = {}) {
   const L = 320;
   const H = hauteur;
   const g = 26; // marge gauche (graduations)
@@ -60,7 +62,13 @@ function courbes(points, series, { ymin = 1, ymax = 9, graduations = [3, 6, 9], 
   const s = svg('svg', { viewBox: `0 0 ${L} ${H}`, class: 'graphique-tendance', role: 'img' });
   for (const v of graduations) {
     s.append(svg('line', { x1: g, x2: L, y1: y(v), y2: y(v), class: 'grille' }),
-      svg('text', { x: g - 6, y: y(v) + 4, class: 'graduation' }, String(v)));
+      svg('text', { x: g - 6, y: y(v) + 4, class: 'graduation' }, format(v)));
+  }
+  // Repères sous la courbe (ex. jours de feu) : petits traits orange au pied du graphique.
+  if (marques) {
+    points.forEach((p, i) => {
+      if (marques[i]) s.append(svg('line', { x1: x(i), x2: x(i), y1: H - b - 5, y2: H - b + 1, class: 'marque' }));
+    });
   }
   for (const serie of series) {
     let d = '';
@@ -194,6 +202,92 @@ function carteSommeil(fiches) {
     legende(['repere', 'ton humeur du matin moyenne']));
 }
 
+/* ---------- 6. Activité × humeur ---------- */
+
+function carteActivite(fiches, marches) {
+  const r = activiteHumeur(fiches, marches);
+  if (r.n < MIN_JOURS) return carteTendance('Activité × humeur', 'botte', pasAssez(r.n, 'jours avec ton humeur'));
+  const comparables = r.activites.filter((a) => a.ecart != null);
+  const meilleure = [...comparables].sort((a, b) => b.ecart - a.ecart)[0];
+  const pire = [...comparables].sort((a, b) => a.ecart - b.ecart)[0];
+  const morceaux = [];
+  if (meilleure && meilleure.ecart >= 0.3) {
+    morceaux.push(`Les jours avec ${lowerFirst(meilleure.libelle)}, ton humeur est en moyenne plus haute de ${nf.format(meilleure.ecart)} (${nf.format(meilleure.avec.moyenne)} contre ${nf.format(meilleure.sans.moyenne)}).`);
+  }
+  if (pire && pire !== meilleure && pire.ecart <= -0.3) {
+    morceaux.push(`Avec ${lowerFirst(pire.libelle)}, elle est un peu plus basse (${signe(pire.ecart)}) : peut-être que c’est ce qui te fait du bien les jours moins faciles ?`);
+  }
+  if (!morceaux.length) {
+    morceaux.push(comparables.length
+      ? 'Pour l’instant, tes activités ne changent pas grand-chose à ton humeur moyenne.'
+      : 'Il faut quelques jours avec et quelques jours sans chaque activité pour les comparer.');
+  }
+  return carteTendance('Activité × humeur', 'botte',
+    phrase(morceaux.join(' ')),
+    ...r.activites.map((a) => el('div', { class: 'bloc-activite' },
+      el('h3', { class: 'sous-titre-champ' }, icone(a.icone, 'petite'), ` ${a.libelle}`,
+        a.ecart != null ? el('span', { class: 'ecart-activite' + (a.ecart >= 0.3 ? ' plus' : a.ecart <= -0.3 ? ' moins' : '') }, ` ${signe(a.ecart)}`) : null),
+      barres([{ libelle: 'Avec', ...a.avec }, { libelle: 'Sans', ...a.sans }], { reference: r.moyenne }))),
+    legende(['repere', 'ton humeur moyenne']));
+}
+
+/* ---------- 7. Lune et humeur ---------- */
+
+function carteLune(fiches) {
+  const r = luneHumeur(fiches, (d) => lune(d).phase);
+  if (r.n < MIN_JOURS) return carteTendance('Lune et humeur', 'croissant', pasAssez(r.n, 'jours avec ton humeur'));
+  const pleine = r.moments.find((m) => m.cle === 'pleine');
+  let texte;
+  if (pleine.moyenne == null) texte = 'Encore quelques pleines lunes avant de se prononcer sur ta part de loup-garou.';
+  else {
+    const d = pleine.moyenne - r.moyenne;
+    texte = d >= 0.3
+      ? `Les jours de pleine lune, ton humeur grimpe à ${nf.format(pleine.moyenne)} (${signe(d)} par rapport à ta moyenne). Coïncidence… ou loup-garou ?`
+      : d <= -0.3
+        ? `Les jours de pleine lune, ton humeur descend à ${nf.format(pleine.moyenne)} (${signe(d)}). Ferme bien les volets.`
+        : `La pleine lune n’a aucun effet visible sur ton humeur (${nf.format(pleine.moyenne)}) : tu n’es pas un loup-garou, désolé.`;
+  }
+  return carteTendance('Lune et humeur', 'croissant',
+    phrase(texte),
+    barres(r.moments, { reference: r.moyenne }),
+    legende(['repere', 'ton humeur moyenne']),
+    el('p', { class: 'discret note-tendance' }, 'Pour rire : la lune n’y est très probablement pour rien.'));
+}
+
+/* ---------- 8. Maison et poêle ---------- */
+
+const nfTemp = new Intl.NumberFormat('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function carteMaison(fiches) {
+  const r = maisonPoele(fiches);
+  if (r.n < MIN_JOURS) return carteTendance('La maison et le poêle', 'maison', pasAssez(r.n, 'relevés de la maison'));
+  let texte;
+  if (r.avecFeu != null && r.sansFeu != null) {
+    const d = r.avecFeu - r.sansFeu;
+    texte = `Les soirs avec feu, il fait en moyenne ${nfTemp.format(r.avecFeu)}° à 20\u00a0h, contre ${nfTemp.format(r.sansFeu)}° les soirs sans (${d >= 0 ? '+' : '−'}${nfTemp.format(Math.abs(d))}°).`;
+  } else if (r.feux === 0) {
+    texte = `Aucun feu sur cette période : la maison a oscillé entre ${nfTemp.format(r.min)}° et ${nfTemp.format(r.max)}°.`;
+  } else {
+    texte = 'Il faut au moins 3 soirs avec feu et 3 soirs sans pour les comparer.';
+  }
+  const bas = Math.floor(r.min) - 1;
+  const haut = Math.ceil(r.max) + 1;
+  const milieu = Math.round((bas + haut) / 2);
+  const lisse = r.points.length > 120;
+  const points = lisse ? parSemaine(r.points, ['matin', 'soir']) : r.points;
+  return carteTendance('La maison et le poêle', 'maison',
+    phrase(texte),
+    courbes(points, [{ champ: 'matin', classe: 'matin', nom: 'Maison à 7 h' }, { champ: 'soir', classe: 'soir', nom: 'Maison à 20 h' }],
+      { ymin: bas, ymax: haut, graduations: [bas + 1, milieu, haut - 1], format: (v) => `${v}°`, marques: lisse ? null : points.map((p) => p.feu) }),
+    legende(['matin', 'À 7 h'], ['soir', 'À 20 h'], ...(lisse ? [] : [['feu', 'Jour de feu']])),
+    lisse ? el('p', { class: 'discret note-tendance' }, 'Moyenne par semaine (période longue).') : null,
+    el('dl', { class: 'totaux' },
+      el('div', {}, el('dt', {}, 'Plus froid'), el('dd', {}, `${nfTemp.format(r.min)}°`)),
+      el('div', {}, el('dt', {}, 'Plus chaud'), el('dd', {}, `${nfTemp.format(r.max)}°`)),
+      el('div', {}, el('dt', {}, 'Jours de feu'), el('dd', {}, String(r.feux)))),
+    el('p', { class: 'discret note-tendance' }, 'Comparaison simple, sans tenir compte du temps dehors : la carte L’effet poêle (What’s up) compare les soirs à température extérieure égale.'));
+}
+
 /* ---------- Écran ---------- */
 
 export async function ouvrirTendances({ aujourdhui }) {
@@ -202,13 +296,18 @@ export async function ouvrirTendances({ aujourdhui }) {
   let periode = '90';
 
   async function dessiner() {
-    const toutes = await TMDB.tout('fiches');
+    const [toutes, toutesMarches] = await Promise.all([TMDB.tout('fiches'), TMDB.tout('marches')]);
     const fiches = fichesDeLaPeriode(toutes, periode, aujourdhui);
+    const debut = fiches.length ? fiches[0].date : aujourdhui;
+    const marches = toutesMarches.filter((m) => m.date >= debut && m.date <= aujourdhui);
     zone.replaceChildren(
       carteMeteo(fiches),
       carteMatinSoir(fiches),
       carteAccords(fiches),
-      carteSommeil(fiches));
+      carteSommeil(fiches),
+      carteActivite(fiches, marches),
+      carteLune(fiches),
+      carteMaison(fiches));
   }
 
   corps.append(

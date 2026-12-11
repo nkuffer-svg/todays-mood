@@ -164,3 +164,75 @@ export function sommeilHumeur(fiches) {
     courtes: courtes.length >= MIN_PAR_GROUPE ? moyenne(courtes) : null,
   };
 }
+
+/* ---------- 6. Activité × humeur (version 7, partie B) ---------- */
+
+/**
+ * Humeur du jour avec et sans chaque activité : marche (au moins une), guitare, balade du chien.
+ * Seuls les jours où l'humeur est notée comptent.
+ */
+export function activiteHumeur(fiches, marches) {
+  const joursMarche = new Set(marches.map((m) => m.date));
+  const jours = fiches.map((f) => ({ f, h: humeurDuJour(f) })).filter((j) => j.h != null);
+  const ACTIVITES = [
+    { cle: 'marche', libelle: 'Marche', icone: 'botte', test: (f) => joursMarche.has(f.date) },
+    { cle: 'guitare', libelle: 'Guitare', icone: 'mediator', test: (f) => (num(f.guitare) ?? 0) > 0 },
+    { cle: 'chien', libelle: 'Balade du chien', icone: 'patte', test: (f) => (num(f.chien_balades) ?? 0) > 0 },
+  ];
+  return {
+    n: jours.length,
+    moyenne: moyenne(jours.map((j) => j.h)),
+    activites: ACTIVITES.map((a) => {
+      const avec = jours.filter((j) => a.test(j.f)).map((j) => j.h);
+      const sans = jours.filter((j) => !a.test(j.f)).map((j) => j.h);
+      const gAvec = groupe('Avec', avec);
+      const gSans = groupe('Sans', sans);
+      return {
+        ...a, avec: gAvec, sans: gSans,
+        ecart: gAvec.moyenne != null && gSans.moyenne != null ? gAvec.moyenne - gSans.moyenne : null,
+      };
+    }),
+  };
+}
+
+/* ---------- 7. Lune et humeur (pour rire) ---------- */
+
+/** Quatre moments du cycle, centrés sur les grandes phases (phase : 0 = nouvelle, 0,5 = pleine). */
+export function luneHumeur(fiches, phaseDe) {
+  const jours = fiches.map((f) => ({ h: humeurDuJour(f), p: num(f.lune_phase) ?? phaseDe(f.date) })).filter((j) => j.h != null && j.p != null);
+  const MOMENTS = [
+    { cle: 'nouvelle', libelle: 'Nouvelle lune', test: (p) => p < 0.125 || p >= 0.875 },
+    { cle: 'premier', libelle: 'Premier quartier', test: (p) => p >= 0.125 && p < 0.375 },
+    { cle: 'pleine', libelle: 'Pleine lune', test: (p) => p >= 0.375 && p < 0.625 },
+    { cle: 'dernier', libelle: 'Dernier quartier', test: (p) => p >= 0.625 && p < 0.875 },
+  ];
+  return {
+    n: jours.length,
+    moyenne: moyenne(jours.map((j) => j.h)),
+    moments: MOMENTS.map((m) => groupe(m.libelle, jours.filter((j) => m.test(j.p)).map((j) => j.h), { cle: m.cle, icone: 'croissant' })),
+  };
+}
+
+/* ---------- 8. Maison et poêle ---------- */
+
+/** Température intérieure à 7 h et à 20 h, jour par jour, avec les jours de feu. */
+export function maisonPoele(fiches) {
+  const points = fiches
+    .filter((f) => num(f.maison7_temp) != null || num(f.maison20_temp) != null)
+    .map((f) => ({ date: f.date, matin: num(f.maison7_temp), soir: num(f.maison20_temp), feu: (num(f.feux_poele) ?? 0) > 0 }));
+  const soirs = points.filter((p) => p.soir != null);
+  const avec = soirs.filter((p) => p.feu).map((p) => p.soir);
+  const sans = soirs.filter((p) => !p.feu).map((p) => p.soir);
+  const valeurs = points.flatMap((p) => [p.matin, p.soir]).filter((x) => x != null);
+  return {
+    points,
+    n: points.length,
+    feux: points.filter((p) => p.feu).length,
+    min: valeurs.length ? Math.min(...valeurs) : null,
+    max: valeurs.length ? Math.max(...valeurs) : null,
+    avecFeu: avec.length >= MIN_PAR_GROUPE ? moyenne(avec) : null,
+    sansFeu: sans.length >= MIN_PAR_GROUPE ? moyenne(sans) : null,
+    nAvec: avec.length,
+    nSans: sans.length,
+  };
+}
