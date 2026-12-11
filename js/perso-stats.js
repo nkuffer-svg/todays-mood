@@ -2,6 +2,8 @@
    Fonctions pures, sans affichage. Ces chiffres ne sont utilisés QUE dans l'onglet Perso déverrouillé :
    jamais dans Tendances, le bilan du dimanche, le livre de bord, les médailles ou les notifications. */
 import { decaler, lundiDe } from './jour.js';
+import { MIN_PAR_GROUPE, tempsDuJour } from './tendances.js';
+import { meteoDe } from './ecran-historique.js';
 
 const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const compte = (v) => num(v) ?? 0;
@@ -150,4 +152,125 @@ export function serieMyLove(toutes, date) {
   let n = 0;
   while (avec.has(d) && n < 5000) { n++; d = decaler(d, -1); }
   return n;
+}
+
+/* ---------- D. Croisements privés (version 8, partie B) ---------- */
+
+/** Groupe : { libelle, n, moyenne } (moyenne nulle sous MIN_PAR_GROUPE jours), comme dans Tendances. */
+function groupe(libelle, valeurs, extra = {}) {
+  return { libelle, n: valeurs.length, moyenne: valeurs.length >= MIN_PAR_GROUPE ? moyenne(valeurs) : null, ...extra };
+}
+const avecSans = (avec, sans) => {
+  const a = groupe('Avec', avec);
+  const b = groupe('Sans', sans);
+  return { n: avec.length + sans.length, avec: a, sans: b, ecart: a.moyenne != null && b.moyenne != null ? a.moyenne - b.moyenne : null };
+};
+const es = (f) => num(f.energie_sexuelle);
+
+const TRANCHES_ENERGIE = [
+  { cle: 'bas', libelle: 'Au ralenti (1–3)', test: (e) => e <= 3 },
+  { cle: 'moyen', libelle: 'Régime moyen (4–6)', test: (e) => e >= 4 && e <= 6 },
+  { cle: 'haut', libelle: 'Dans les tours (7–9)', test: (e) => e >= 7 },
+];
+
+/** D1. Humeur du soir selon l'énergie sexuelle du jour. */
+export function energieHumeurSoir(fiches) {
+  const jours = fiches.filter((f) => es(f) != null && num(f.humeur_soir) != null).map((f) => ({ e: es(f), h: num(f.humeur_soir) }));
+  return {
+    n: jours.length,
+    moyenne: moyenne(jours.map((j) => j.h)),
+    groupes: TRANCHES_ENERGIE.map((t) => groupe(t.libelle, jours.filter((j) => t.test(j.e)).map((j) => j.h), { cle: t.cle })),
+  };
+}
+
+/** D2. Énergie sexuelle selon la nuit précédente (durée et qualité, notées sur la fiche du jour). */
+export function energieSommeil(fiches) {
+  const jours = fiches
+    .filter((f) => es(f) != null && (num(f.sommeil_duree_min) != null || num(f.sommeil_qualite) != null))
+    .map((f) => ({ e: es(f), duree: num(f.sommeil_duree_min), qualite: num(f.sommeil_qualite) }));
+  const avecDuree = jours.filter((j) => j.duree != null);
+  const DUREES = [
+    { libelle: 'Moins de 6 h', test: (d) => d < 360 },
+    { libelle: '6 h à 7 h', test: (d) => d >= 360 && d < 420 },
+    { libelle: '7 h à 8 h', test: (d) => d >= 420 && d < 480 },
+    { libelle: '8 h et plus', test: (d) => d >= 480 },
+  ];
+  const QUALITES = [
+    { libelle: 'Nuit difficile (1–3)', test: (q) => q <= 3 },
+    { libelle: 'Nuit moyenne (4–6)', test: (q) => q >= 4 && q <= 6 },
+    { libelle: 'Bonne nuit (7–9)', test: (q) => q >= 7 },
+  ];
+  const longues = avecDuree.filter((j) => j.duree >= 420).map((j) => j.e);
+  const courtes = avecDuree.filter((j) => j.duree < 420).map((j) => j.e);
+  return {
+    n: jours.length,
+    moyenne: moyenne(jours.map((j) => j.e)),
+    parDuree: DUREES.map((t) => groupe(t.libelle, avecDuree.filter((j) => t.test(j.duree)).map((j) => j.e))),
+    parQualite: QUALITES.map((t) => groupe(t.libelle, jours.filter((j) => j.qualite != null && t.test(j.qualite)).map((j) => j.e))),
+    longues: longues.length >= MIN_PAR_GROUPE ? moyenne(longues) : null,
+    courtes: courtes.length >= MIN_PAR_GROUPE ? moyenne(courtes) : null,
+  };
+}
+
+/**
+ * D3 et D4. Le lendemain d'un jour avec (ou sans) Happy Dicky : humeur du matin et qualité de la nuit
+ * (notées sur la fiche du lendemain). fiches : jours de la période ; toutes : pour trouver les lendemains.
+ */
+export function happyDickyLendemain(fiches, toutes) {
+  const parDate = new Map(toutes.map((f) => [f.date, f]));
+  const humeur = { avec: [], sans: [] };
+  const sommeil = { avec: [], sans: [] };
+  for (const f of fiches) {
+    const l = parDate.get(decaler(f.date, 1));
+    if (!l) continue;
+    const cote = compte(f.biscotte_1) + compte(f.biscotte_2) > 0 ? 'avec' : 'sans';
+    if (num(l.humeur_matin) != null) humeur[cote].push(num(l.humeur_matin));
+    if (num(l.sommeil_qualite) != null) sommeil[cote].push(num(l.sommeil_qualite));
+  }
+  return { humeur: avecSans(humeur.avec, humeur.sans), sommeil: avecSans(sommeil.avec, sommeil.sans) };
+}
+
+/** D5. Énergie sexuelle selon le moment du cycle lunaire (pour rire). */
+export function energieLune(fiches, phaseDe) {
+  const jours = fiches.map((f) => ({ e: es(f), p: num(f.lune_phase) ?? phaseDe(f.date) })).filter((j) => j.e != null && j.p != null);
+  const MOMENTS = [
+    { cle: 'nouvelle', libelle: 'Nouvelle lune', test: (p) => p < 0.125 || p >= 0.875 },
+    { cle: 'premier', libelle: 'Premier quartier', test: (p) => p >= 0.125 && p < 0.375 },
+    { cle: 'pleine', libelle: 'Pleine lune', test: (p) => p >= 0.375 && p < 0.625 },
+    { cle: 'dernier', libelle: 'Dernier quartier', test: (p) => p >= 0.625 && p < 0.875 },
+  ];
+  return {
+    n: jours.length,
+    moyenne: moyenne(jours.map((j) => j.e)),
+    moments: MOMENTS.map((m) => groupe(m.libelle, jours.filter((j) => m.test(j.p)).map((j) => j.e), { cle: m.cle, icone: 'croissant' })),
+  };
+}
+
+/** D6. Énergie sexuelle selon le temps de la journée (code météo, bise) et la température max. */
+export function energieMeteo(fiches) {
+  const jours = [];
+  for (const f of fiches) {
+    const m = meteoDe(f, 'journee');
+    if (es(f) == null || !m) continue;
+    jours.push({ e: es(f), temps: tempsDuJour(m), bise: m.bise, tmax: m.tmax });
+  }
+  const parTemps = [
+    { cle: 'soleil', libelle: 'Soleil', icone: 'soleil' },
+    { cle: 'nuages', libelle: 'Nuages', icone: 'nuage' },
+    { cle: 'pluie', libelle: 'Pluie', icone: 'pluie' },
+    { cle: 'neige', libelle: 'Neige', icone: 'neige' },
+  ].map((t) => groupe(t.libelle, jours.filter((j) => j.temps === t.cle).map((j) => j.e), { icone: t.icone, cle: t.cle }));
+  parTemps.push(groupe('Bise', jours.filter((j) => j.bise).map((j) => j.e), { icone: 'vent', cle: 'bise' }));
+  const TRANCHES = [
+    { libelle: 'Sous 10°', test: (t) => t < 10 },
+    { libelle: '10 à 20°', test: (t) => t >= 10 && t < 20 },
+    { libelle: '20 à 25°', test: (t) => t >= 20 && t < 25 },
+    { libelle: '25° et plus', test: (t) => t >= 25 },
+  ];
+  return {
+    n: jours.length,
+    moyenne: moyenne(jours.map((j) => j.e)),
+    parTemps,
+    parTemperature: TRANCHES.map((tr) => groupe(tr.libelle, jours.filter((j) => j.tmax != null && tr.test(j.tmax)).map((j) => j.e))),
+  };
 }

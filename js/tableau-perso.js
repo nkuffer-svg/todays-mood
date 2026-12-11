@@ -3,9 +3,14 @@
 import { el, svg, icone, segments } from './ui.js';
 import { depuisTexte, formatLong } from './jour.js';
 import { cadranFixe } from './jauge.js';
-import { phrase, legende, courbes } from './ecran-tendances.js';
+import { phrase, legende, courbes, barres } from './ecran-tendances.js';
+import { LIBELLES } from './donnees.js';
+import { lune } from './astro.js';
 import { PERIODES, MIN_JOURS, fichesDeLaPeriode, parSemaine } from './tendances.js';
-import { energieDansLeTemps, happyDicky, happyDickyRecords, myLove, serieMyLove } from './perso-stats.js';
+import {
+  energieDansLeTemps, happyDicky, happyDickyRecords, myLove, serieMyLove,
+  energieHumeurSoir, energieSommeil, happyDickyLendemain, energieLune, energieMeteo,
+} from './perso-stats.js';
 import { plaque } from './series.js';
 
 const nf = new Intl.NumberFormat('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -172,6 +177,148 @@ function blocMyLove(fiches, toutes, fin, ctx) {
       el('button', { type: 'button', class: 'bouton petit discret', onClick: () => ctx.allerA(long.date, 'perso') }, 'Ouvrir')));
 }
 
+/* ---------- D. Croisements privés (partie B) ---------- */
+
+const motDe = (liste, m) => liste[Math.min(9, Math.max(1, Math.round(m))) - 1];
+const fHumeur = (m) => `${nf.format(m)} · ${motDe(LIBELLES.humeur, m)}`;
+const fQualite = (m) => `${nf.format(m)} · ${motDe(LIBELLES.sommeil, m)}`;
+const fEnergie = (m) => nf.format(m);
+const pasAssezCroisement = (n, quoi) => vide(`Pas encore assez de ${quoi} pour cette période (${n} / ${MIN_JOURS}).`);
+const extremes = (groupes) => {
+  const ok = groupes.filter((g) => g.moyenne != null).sort((a, b) => b.moyenne - a.moyenne);
+  return ok.length >= 2 ? { haut: ok[0], bas: ok[ok.length - 1] } : null;
+};
+
+function blocEnergieHumeur(fiches) {
+  const r = energieHumeurSoir(fiches);
+  const titre = 'Énergie × humeur du soir';
+  if (r.n < MIN_JOURS) return bloc(titre, pasAssezCroisement(r.n, 'jours avec énergie et humeur du soir'));
+  const [bas, , haut] = r.groupes;
+  let texte;
+  if (haut.moyenne != null && bas.moyenne != null) {
+    const d = haut.moyenne - bas.moyenne;
+    texte = d >= 0.3
+      ? `Les jours où le moteur monte dans les tours, ton humeur du soir est en moyenne de ${nf.format(haut.moyenne)}, contre ${nf.format(bas.moyenne)} les jours au ralenti (${signe(d)}). Tout se tient.`
+      : d <= -0.3
+        ? `Curieux : les jours au ralenti, ton humeur du soir est plus haute (${nf.format(bas.moyenne)} contre ${nf.format(haut.moyenne)}). La sérénité, ça compte aussi.`
+        : `Moteur au ralenti ou dans les tours, ton humeur du soir reste à peu près la même (autour de ${nf.format(r.moyenne)}).`;
+  } else {
+    const e = extremes(r.groupes);
+    texte = e && e.haut.moyenne - e.bas.moyenne >= 0.3
+      ? `Ton humeur du soir est la plus haute les jours « ${e.haut.libelle.toLowerCase()} » (${nf.format(e.haut.moyenne)}, contre ${nf.format(e.bas.moyenne)}).`
+      : 'Ton énergie reste souvent dans la même zone : encore un peu de variété avant de comparer.';
+  }
+  return bloc(titre, phrase(texte), barres(r.groupes, { reference: r.moyenne, format: fHumeur }),
+    legende(['repere', 'ton humeur du soir moyenne']));
+}
+
+function blocEnergieSommeil(fiches) {
+  const r = energieSommeil(fiches);
+  const titre = 'Énergie × sommeil';
+  if (r.n < MIN_JOURS) return bloc(titre, pasAssezCroisement(r.n, 'jours avec énergie et sommeil'));
+  let texte;
+  if (r.longues != null && r.courtes != null) {
+    const d = r.longues - r.courtes;
+    texte = d >= 0.3
+      ? `Après une nuit d’au moins 7 h, le compte-tours monte en moyenne à ${nf.format(r.longues)}, contre ${nf.format(r.courtes)} après une nuit plus courte (${signe(d)}). Le sommeil, meilleur des carburants ?`
+      : d <= -0.3
+        ? `Étonnant : les nuits courtes ne freinent pas le moteur, au contraire (${nf.format(r.courtes)} contre ${nf.format(r.longues)} après les longues nuits).`
+        : `La durée de la nuit ne change pas grand-chose au régime du moteur (autour de ${nf.format(r.moyenne)}).`;
+  } else {
+    texte = 'Il faut au moins 3 nuits de 7 h ou plus et 3 nuits plus courtes pour les comparer.';
+  }
+  return bloc(titre, phrase(texte),
+    el('p', { class: 'sous-titre-champ' }, 'Selon la durée de la nuit'),
+    barres(r.parDuree, { reference: r.moyenne, format: fEnergie }),
+    el('p', { class: 'sous-titre-champ' }, 'Selon la qualité de la nuit'),
+    barres(r.parQualite, { reference: r.moyenne, format: fEnergie }),
+    legende(['repere', 'ton énergie moyenne']));
+}
+
+function avecSansBarres(r, format) {
+  return barres([{ ...r.avec, libelle: 'Avec' }, { ...r.sans, libelle: 'Sans' }], { format });
+}
+
+function blocLendemain(fiches, toutes) {
+  const r = happyDickyLendemain(fiches, toutes);
+  const titre = 'Happy Dicky × lendemain';
+  const parties = [];
+  // D3. Humeur du lendemain matin
+  if (r.humeur.n < MIN_JOURS) parties.push(el('p', { class: 'sous-titre-champ' }, 'Humeur du lendemain matin'), pasAssezCroisement(r.humeur.n, 'lendemains avec humeur du matin'));
+  else {
+    const d = r.humeur.ecart;
+    const texte = d == null
+      ? 'Il faut au moins 3 lendemains avec et 3 sans pour comparer ton humeur du matin.'
+      : d >= 0.3
+        ? `Le lendemain d’un Happy Dicky, ton humeur du matin est en moyenne de ${nf.format(r.humeur.avec.moyenne)}, contre ${nf.format(r.humeur.sans.moyenne)} les autres matins (${signe(d)}). Ça met de bonne humeur, apparemment.`
+        : d <= -0.3
+          ? `Le lendemain d’un Happy Dicky, ton humeur du matin est un peu plus basse (${signe(d)}) : la fatigue, peut-être ?`
+          : 'Pas d’effet visible sur ton humeur du lendemain matin : ni euphorie, ni gueule de bois.';
+    parties.push(el('p', { class: 'sous-titre-champ' }, 'Humeur du lendemain matin'), phrase(texte), avecSansBarres(r.humeur, fHumeur));
+  }
+  // D4. Qualité de la nuit qui suit
+  if (r.sommeil.n < MIN_JOURS) parties.push(el('p', { class: 'sous-titre-champ' }, 'Qualité de la nuit qui suit'), pasAssezCroisement(r.sommeil.n, 'nuits notées'));
+  else {
+    const d = r.sommeil.ecart;
+    const texte = d == null
+      ? 'Il faut au moins 3 nuits après et 3 nuits sans pour comparer la qualité du sommeil.'
+      : d >= 0.3
+        ? `Et la nuit qui suit est meilleure : qualité ${nf.format(r.sommeil.avec.moyenne)} contre ${nf.format(r.sommeil.sans.moyenne)} (${signe(d)}). Le meilleur des somnifères ?`
+        : d <= -0.3
+          ? `La nuit qui suit est un peu moins bonne (${nf.format(r.sommeil.avec.moyenne)} contre ${nf.format(r.sommeil.sans.moyenne)}).`
+          : 'La qualité de la nuit qui suit n’en est pas changée.';
+    parties.push(el('p', { class: 'sous-titre-champ' }, 'Qualité de la nuit qui suit'), phrase(texte), avecSansBarres(r.sommeil, fQualite));
+  }
+  return bloc(titre, ...parties,
+    el('p', { class: 'discret note-tendance' }, '« Avec » : le lendemain d’un jour avec au moins un Happy Dicky (bouton 1 ou 2).'));
+}
+
+function blocEnergieMeteo(fiches) {
+  const r = energieMeteo(fiches);
+  const titre = 'Énergie × météo';
+  if (r.n < MIN_JOURS) return bloc(titre, pasAssezCroisement(r.n, 'jours avec énergie et météo'));
+  const ok = r.parTemps.filter((t) => t.moyenne != null);
+  const meilleur = [...ok].sort((a, b) => b.moyenne - a.moyenne)[0];
+  const pire = [...ok].sort((a, b) => a.moyenne - b.moyenne)[0];
+  const morceaux = [];
+  if (meilleur && meilleur.moyenne - r.moyenne >= 0.3) {
+    morceaux.push(meilleur.cle === 'bise'
+      ? `Les jours de bise, le moteur tourne à ${nf.format(meilleur.moyenne)} (${signe(meilleur.moyenne - r.moyenne)} par rapport à ta moyenne). On se réchauffe comme on peut.`
+      : `Les jours de ${meilleur.libelle.toLowerCase()}, le moteur tourne à ${nf.format(meilleur.moyenne)} (${signe(meilleur.moyenne - r.moyenne)} par rapport à ta moyenne de ${nf.format(r.moyenne)}).`);
+  }
+  if (pire && pire !== meilleur && pire.moyenne - r.moyenne <= -0.3) {
+    morceaux.push(`Par temps de ${pire.libelle.toLowerCase()}, il descend à ${nf.format(pire.moyenne)} (${signe(pire.moyenne - r.moyenne)}).`);
+  }
+  if (!morceaux.length) morceaux.push(`Beau temps ou pas, le régime du moteur ne bouge guère (moyenne ${nf.format(r.moyenne)}).`);
+  return bloc(titre, phrase(morceaux.join(' ')),
+    el('p', { class: 'sous-titre-champ' }, 'Selon le temps'),
+    barres(r.parTemps, { reference: r.moyenne, format: fEnergie }),
+    el('p', { class: 'sous-titre-champ' }, 'Selon la température max'),
+    barres(r.parTemperature, { reference: r.moyenne, format: fEnergie }),
+    legende(['repere', 'ton énergie moyenne']));
+}
+
+function blocEnergieLune(fiches) {
+  const r = energieLune(fiches, (d) => lune(d).phase);
+  const titre = 'Énergie × lune';
+  if (r.n < MIN_JOURS) return bloc(titre, pasAssezCroisement(r.n, 'jours notés'));
+  const pleine = r.moments.find((m) => m.cle === 'pleine');
+  let texte;
+  if (pleine.moyenne == null) texte = 'Encore quelques pleines lunes avant de savoir si tu hurles à la lune.';
+  else {
+    const d = pleine.moyenne - r.moyenne;
+    texte = d >= 0.3
+      ? `Les jours de pleine lune, le compte-tours grimpe à ${nf.format(pleine.moyenne)} (${signe(d)} par rapport à ta moyenne). Instinct de loup-garou ?`
+      : d <= -0.3
+        ? `À la pleine lune, le moteur se calme (${nf.format(pleine.moyenne)}, ${signe(d)}). Loup-garou, oui, mais en pantoufles.`
+        : `La pleine lune ne change rien au régime du moteur (${nf.format(pleine.moyenne)}) : pas de loup-garou ici.`;
+  }
+  return bloc(titre, phrase(texte),
+    barres(r.moments, { reference: r.moyenne, format: fEnergie }),
+    legende(['repere', 'ton énergie moyenne']),
+    el('p', { class: 'discret note-tendance' }, 'Pour rire : la lune n’y est très probablement pour rien.'));
+}
+
 /* ---------- Carte ---------- */
 
 export function carteTableauPerso(ctx) {
@@ -196,7 +343,15 @@ export function carteTableauPerso(ctx) {
       }),
       blocEnergie(fiches, toutes, fin),
       blocHappyDicky(fiches, toutes, fin),
-      blocMyLove(fiches, toutes, fin, ctx));
+      blocMyLove(fiches, toutes, fin, ctx),
+      el('section', { class: 'bloc-perso intro-croisements' },
+        el('h3', {}, 'Croisements'),
+        el('p', { class: 'discret note-tendance' }, 'Des moyennes calculées sur tes propres jours : elles montrent des tendances, pas des causes.')),
+      blocEnergieHumeur(fiches),
+      blocEnergieSommeil(fiches),
+      blocLendemain(fiches, toutes),
+      blocEnergieMeteo(fiches),
+      blocEnergieLune(fiches));
   }
 
   bouton.addEventListener('click', () => {

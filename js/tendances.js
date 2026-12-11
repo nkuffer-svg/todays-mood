@@ -41,7 +41,7 @@ function groupe(libelle, valeurs, extra = {}) {
 /* ---------- 1. Humeur × météo ---------- */
 
 /** Catégorie de temps d'une journée (d'après le code météo du jour). */
-function tempsDuJour(m) {
+export function tempsDuJour(m) {
   const ic = decrireCode(m.code)?.icone;
   if (ic === 'soleil') return 'soleil';
   if (ic === 'neige') return 'neige';
