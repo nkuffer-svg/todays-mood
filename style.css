@@ -1728,3 +1728,51 @@ h1 { white-space: nowrap; }
 .ligne-notif .case { flex: 1; margin: 0; }
 .ligne-notif .case span { display: flex; flex-direction: column; }
 .ligne-notif small { font-size: 12px; color: var(--texte-discret); }
+
+/* ---------- Tendances (version 7) ---------- */
+
+.avertissement-tendances { margin: 10px 0 0; font-size: 13px; }
+.carte-tendance h2 { display: flex; align-items: center; gap: 8px; }
+.carte-tendance .icone-titre { width: 22px; height: 22px; color: var(--laiton); flex: none; }
+.phrase-tendance {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  background: var(--selection);
+  border-left: 3px solid var(--laiton);
+  border-radius: 4px 10px 10px 4px;
+  color: var(--texte);
+  font-size: 15px;
+}
+.barres-tendance { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.barres-tendance li { display: grid; grid-template-columns: 104px 1fr; grid-template-areas: "lib piste" "lib val"; column-gap: 10px; align-items: center; }
+.barre-libelle { grid-area: lib; display: inline-flex; align-items: center; gap: 5px; font-family: var(--etroit); font-size: 14px; color: var(--texte-2); }
+.barre-libelle .icone { width: 16px; height: 16px; color: var(--laiton); flex: none; }
+.barre-piste { grid-area: piste; position: relative; height: 12px; border-radius: 6px; background: var(--creux); border: 1px solid var(--bordure); }
+.barre-piste.vide { border-style: dashed; }
+.barre-remplie { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--laiton); }
+.barre-repere { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--creme); }
+.barre-valeur { grid-area: val; font-size: 13px; color: var(--texte); }
+.barre-valeur small { color: var(--texte-discret); }
+.legende-tendance { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 0; font-size: 12px; color: var(--texte-discret); }
+.puce-legende { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: -6px; }
+.puce-legende.matin { background: var(--creme); }
+.puce-legende.soir { background: var(--laiton); }
+.puce-legende.repere { width: 2px; height: 14px; border-radius: 0; background: var(--creme); }
+.graphique-tendance { width: 100%; height: auto; display: block; margin-top: 4px; }
+.graphique-tendance .grille { stroke: var(--bordure); stroke-width: 1; stroke-dasharray: 3 4; }
+.graphique-tendance .graduation { font-family: var(--etroit); font-size: 10px; fill: var(--texte-discret); text-anchor: end; }
+.graphique-tendance .date-axe { font-family: var(--etroit); font-size: 10px; fill: var(--texte-discret); }
+.graphique-tendance .date-axe.fin { text-anchor: end; }
+.graphique-tendance .courbe { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.graphique-tendance .courbe.matin { stroke: var(--creme); }
+.graphique-tendance .courbe.soir { stroke: var(--laiton); }
+.graphique-tendance .courbe.accord { stroke: var(--laiton-clair); }
+.graphique-tendance .point.matin { fill: var(--creme); }
+.graphique-tendance .point.soir { fill: var(--laiton); }
+.graphique-tendance .point.accord { fill: var(--laiton-clair); }
+.note-tendance { margin: 6px 0 0; font-size: 12px; }
+.accords-tendance { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.accords-tendance li { padding-bottom: 8px; border-bottom: 1px solid var(--bordure); }
+.accord-tendance-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.accord-nom { font-weight: 600; font-size: 15px; color: var(--texte); }
+.accord-moyenne { font-family: var(--titre); font-size: 20px; letter-spacing: 0.04em; color: var(--laiton-clair); white-space: nowrap; }

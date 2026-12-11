@@ -64,6 +64,8 @@ const TRACES = {
   galerie: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/>',
   corbeille: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>',
   actualiser: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v3.8h-3.8"/>',
+  vent: '<path d="M3 9h11a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 13h15a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 17h7"/>',
+  tendances: '<path d="M4 19.5h16"/><path d="M5 15.5l4.5-5 3.5 3 6-7"/><path d="M15.5 6.5H19V10"/>',
   historique: '<path d="M4.2 13.5A8 8 0 1 0 6 6.3"/><path d="M4 3.8v4.4h4.4"/><path d="M12 8v4.2l2.8 1.8"/>',
   haut: '<path d="M6 15l6-6 6 6"/>',
   bas: '<path d="M6 9l6 6 6-6"/>',

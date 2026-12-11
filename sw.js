@@ -4,7 +4,7 @@
 'use strict';
 importScripts('./db.js');
 
-const VERSION = 'v6-2';
+const VERSION = 'v7a-1';
 const CACHE = 'todays-mood-' + VERSION;
 const CACHE_POLICES = 'todays-mood-polices';
 const FICHIERS = [
@@ -26,6 +26,7 @@ const FICHIERS = [
   './js/defis.js',
   './js/donnees.js',
   './js/ecran-pensee.js',
+  './js/ecran-tendances.js',
   './js/ecran.js',
   './js/ecran-historique.js',
   './js/ecran-medailles.js',
@@ -52,6 +53,7 @@ const FICHIERS = [
   './js/sommeil.js',
   './js/stats.js',
   './js/sync.js',
+  './js/tendances.js',
   './js/ui.js',
   './js/verrou.js',
   './js/whatsup.js',

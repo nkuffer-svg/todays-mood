@@ -9,6 +9,7 @@ import { LIBELLES } from './donnees.js';
 import { decrireCode, estBise, seuilsBise, ventDe } from './meteo.js';
 import { lune, nomPhase } from './astro.js';
 import { cleMot, motsUtilises } from './mots.js';
+import { ouvrirTendances } from './ecran-tendances.js';
 
 const fmtCourt = new Intl.DateTimeFormat('fr-CH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const fmtLong = new Intl.DateTimeFormat('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -133,7 +134,7 @@ function vueEvenements({ fiches, categories, ouvrir, etatVue }) {
 const nf = new Intl.NumberFormat('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** Humeur d'un jour : moyenne du matin et du soir (ce qui est saisi), ou null. */
-function humeurDuJour(f) {
+export function humeurDuJour(f) {
   const v = [f.humeur_matin, f.humeur_soir].filter((x) => x != null && x !== '').map(Number);
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 }
@@ -196,7 +197,7 @@ const MOMENTS = [
 const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 
 /** Météo d'une fiche pour un moment (relevé de 8 h, de 16 h ou journée), ou null si elle manque. */
-function meteoDe(f, moment) {
+export function meteoDe(f, moment) {
   if (moment === 'journee') {
     if (f.meteo_code == null && f.meteo_tmax == null && f.meteo_tmin == null) return null;
     const pressions = [num(f.meteo8_pression), num(f.meteo16_pression)].filter((p) => p != null);
@@ -561,6 +562,7 @@ export async function ouvrirHistorique({ aujourdhui, categories, allerA, ouvrirF
     choixVue,
     zone,
     el('div', { class: 'rangee-boutons' },
+      el('button', { type: 'button', class: 'bouton petit discret', onClick: () => ouvrirTendances({ aujourdhui }) }, icone('tendances', 'petite'), ' Tendances'),
       el('button', { type: 'button', class: 'bouton petit discret', onClick: () => ouvrirBilan() }, icone('calendrier', 'petite'), ' Bilan du dimanche'),
       ouvrirLivre ? el('button', { type: 'button', class: 'bouton petit discret', onClick: () => ouvrirLivre() }, icone('livre', 'petite'), ' Livre de bord') : null,
       el('button', { type: 'button', class: 'bouton petit discret', onClick: () => ouvrirFavoris() }, icone('etoile', 'petite'), ' Mes pensées favorites')));
