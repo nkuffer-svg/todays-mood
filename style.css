@@ -1934,3 +1934,10 @@ h1 { white-space: nowrap; }
   .entete .bouton-icone { width: 40px; height: 40px; }
   .entete .etat-sync { padding: 0 8px; font-size: 10px; letter-spacing: 0.06em; max-width: 92px; }
 }
+
+/* ---------- Version 9 C : To Do dans le bilan, tâche de test ---------- */
+.bilan-taches { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bilan-taches li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; background: #1A1511; border: 1px solid #3A3026; border-radius: 10px; }
+.bilan-taches .nom-tache { color: #EDE4D0; font-size: 14px; }
+.bilan-taches .echeance-tache { font-family: 'Archivo Narrow', sans-serif; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; text-align: right; }
+.bandeau-test-taches { margin: 0 0 12px; padding: 8px 12px; border: 1px dashed #E8862E; border-radius: 10px; color: #E8862E; font-family: 'Archivo Narrow', sans-serif; font-size: 13px; }

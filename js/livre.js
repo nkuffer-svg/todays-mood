@@ -13,6 +13,7 @@ import { nomsCuisine } from './whatsup.js';
 import { ventDe, estBise } from './meteo.js';
 import { calculerMedailles } from './medailles.js';
 import { nomMois } from './carte-defi.js';
+import { tachesDeLAnnee } from './taches.js';
 
 const n = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const z = (v) => n(v) ?? 0;
@@ -160,6 +161,13 @@ export function blocsLivre(annee, d) {
       ] });
     }
   }
+
+  /* Les tâches de la maison (version 9 C) */
+  const taches = tachesDeLAnnee(d.taches || [], d.tachesFaites || [], annee);
+  b.push({ type: 'titre1', texte: 'Les tâches de la maison' });
+  b.push(taches.length
+    ? { type: 'tableau', entete: ['Tâche', 'Fois', 'Dates'], lignes: taches.map((x) => [x.tache.nom, String(x.dates.length), x.dates.map(jourCourt).join(', ')]) }
+    : { type: 'meta', texte: 'Pas de tâche notée cette année.' });
 
   /* Le feu */
   const lignesFeu = [];

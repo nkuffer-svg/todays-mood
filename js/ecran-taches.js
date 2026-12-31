@@ -5,7 +5,7 @@ import { ouvrirEcran } from './ecran.js';
 import { depuisTexte, simulationActive } from './jour.js';
 import {
   normaliserTache, tachesTriees, etatTache, statsTache, historique, rythmeTexte, dureeTexte, previsionsAchat,
-  statistiquesToDo, dureeReelleDisponible, moisFixes, nouvelId, MOIS, ICONES_TACHES,
+  statistiquesToDo, dureeReelleDisponible, moisFixes, nouvelId, MOIS, ICONES_TACHES, avecTacheTest, tacheEnRetardTest,
 } from './taches.js';
 import { blocPhoto } from './carte-photo.js';
 import { enregistrerPhotoTache, supprimerPhotoTache, photoTacheAffichable } from './photos.js';
@@ -34,6 +34,7 @@ export async function ouvrirTaches({ aujourdhui, surChangement, message }) {
   async function charger() {
     [taches, faites] = await Promise.all([TMDB.tout('taches'), TMDB.tout('tachesFaites')]);
     taches = taches.map(normaliserTache);
+    faites = avecTacheTest(taches, faites, aujourdhui);
   }
 
   /** Écritures (jamais en simulation). */
@@ -50,6 +51,7 @@ export async function ouvrirTaches({ aujourdhui, surChangement, message }) {
   }
   async function ajouterFait(tache, date, type = 'fait') {
     if (enSimulation()) return false;
+    if (tache.id === tacheEnRetardTest()) { message('Tâche en retard pour le test : rien n’est enregistré'); return false; }
     clac();
     await TMDB.ecrireEnregistrement('tachesFaites', { id: nouvelId('f'), tache_id: tache.id, date, type });
     surChangement();
@@ -102,7 +104,9 @@ export async function ouvrirTaches({ aujourdhui, surChangement, message }) {
     const masquees = triees.filter((x) => x.tache.actif === 'non');
     const previsions = previsionsAchat(taches, faites, aujourdhui);
     const enRetard = actives.filter((x) => x.etat.voyant === 'rouge').length;
+    const test = taches.find((t) => t.id === tacheEnRetardTest());
     return el('div', { class: 'vue-taches' },
+      test ? el('p', { class: 'bandeau-test-taches', role: 'note' }, `Test : « ${test.nom} » est mise en retard pour la session (rien n’est enregistré pour elle).`) : null,
       ...previsions.map((p) => el('div', { class: 'prevision-achat', role: 'note' },
         el('span', { class: 'icone-tache' }, icone(p.tache.icone)),
         el('p', {}, el('strong', {}, 'Prévision d’achat'), p.texte))),
@@ -163,8 +167,8 @@ export async function ouvrirTaches({ aujourdhui, surChangement, message }) {
     const histo = dates.length
       ? el('ul', { class: 'historique-tache' }, ...dates.map((f) => el('li', {},
         el('span', {}, jour(f.date)),
-        f.type === 'report' ? el('small', {}, 'reporté d’une semaine') : null,
-        el('button', {
+        f.type === 'report' ? el('small', {}, 'reporté d’une semaine') : f.id === 'test-retard' ? el('small', {}, 'date de test') : null,
+        f.id === 'test-retard' ? null : el('button', {
           type: 'button', class: 'bouton-icone petit', 'aria-label': `Effacer le ${jour(f.date)}`,
           onClick: async () => {
             if (!confirm(`Effacer la date du ${jour(f.date)} ?`) || enSimulation()) return;
@@ -310,7 +314,7 @@ export async function ouvrirTaches({ aujourdhui, surChangement, message }) {
       el('button', {
         type: 'button', class: 'bouton discret danger', onClick: async () => {
           if (!confirm(`Supprimer « ${existante.nom} » et tout son historique ?`) || enSimulation()) return;
-          for (const f of faites.filter((x) => x.tache_id === existante.id)) await TMDB.supprimerEnregistrement('tachesFaites', f.id);
+          for (const f of faites.filter((x) => x.tache_id === existante.id && x.id !== 'test-retard')) await TMDB.supprimerEnregistrement('tachesFaites', f.id);
           if (existante.photo) await supprimerPhotoTache(existante.id, existante.photo).catch(() => {});
           await TMDB.supprimerEnregistrement('taches', existante.id);
           surChangement();

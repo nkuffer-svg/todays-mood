@@ -225,6 +225,7 @@ export const TYPES_NOTIF = [
   { id: 'becane', nom: 'La bécane t’attend', quand: '7 h 30 si la journée s’annonce belle' },
   { id: 'bois', nom: 'Réserve de bois', quand: 'une fois, sous 15 feux' },
   { id: 'balance', nom: 'La balance', quand: 'dimanche 9 h, si pas de pesée (jamais de chiffre)' },
+  { id: 'taches', nom: 'To Do', quand: '9 h, tâche à faire ou en retard, prévision d’achat' },
 ];
 
 export function carteNotifications({ reglagesModifies, appeler }) {
@@ -281,11 +282,29 @@ export function carteNotifications({ reglagesModifies, appeler }) {
 
   const test = el('button', { type: 'button', class: 'bouton' }, 'Envoyer une notification de test');
   test.addEventListener('click', () => envoyer('test', test));
+  // Outils de test (version 9 C) : le moteur comme si on était dimanche à 9 h 15 (balance, To Do…).
+  const dimanche = el('button', { type: 'button', class: 'bouton discret' }, 'Simuler un dimanche à 9 h');
+  dimanche.addEventListener('click', async () => {
+    dimanche.disabled = true;
+    resultat.className = 'resultat-test';
+    resultat.textContent = 'Simulation…';
+    try {
+      const rep = await appeler('notifier', { regle: 'simulation' }, { delai: 90000 });
+      resultat.className = 'resultat-test succes';
+      resultat.textContent = rep.nombre ? `Dimanche ${rep.simulation} à 9 h 15, partirait : ${rep.texte}` : rep.texte;
+    } catch (err) {
+      resultat.className = 'resultat-test erreur';
+      resultat.textContent = err.message;
+    } finally {
+      dimanche.disabled = false;
+    }
+  });
 
   return carte('Notifications',
     el('p', { class: 'discret' }, 'Envoyées par le script Google toutes les 30 minutes à ton bot Telegram (voir le guide d’installation). Jamais de contenu de l’onglet Perso. « Essayer » envoie tout de suite un exemple avec tes vrais chiffres, sans tenir compte de l’heure ni des conditions.'),
     etat,
-    el('div', { class: 'rangee-boutons' }, test),
+    el('div', { class: 'rangee-boutons' }, test, dimanche),
+    el('p', { class: 'discret' }, '« Simuler un dimanche à 9 h » fait tourner les règles comme si on était dimanche (aujourd’hui ou le prochain) à 9 h 15 et envoie, marqué « [Simulation] », ce qui partirait vraiment (la balance, To Do…).'),
     resultat,
     el('p', { class: 'sous-titre-champ' }, 'Types (par ordre de priorité)'),
     ...lignes,

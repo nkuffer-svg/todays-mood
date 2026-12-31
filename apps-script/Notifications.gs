@@ -16,7 +16,7 @@
    ===================================================================== */
 
 /** Types de notification, du plus prioritaire au moins prioritaire. */
-const NOTIF_PRIORITE = ['love', 'serie', 'defi', 'eau', 'bise', 'becane', 'bois', 'balance'];
+const NOTIF_PRIORITE = ['love', 'serie', 'defi', 'eau', 'bise', 'becane', 'bois', 'balance', 'taches'];
 
 const NOTIF_DEFAUTS = { calmeDebut: '21:30', calmeFin: '07:00', max: 4 };
 const ADRESSE_APP_DEFAUT = 'https://nkuffer-svg.github.io/todays-mood/';
@@ -270,15 +270,117 @@ const PHRASES = {
   ],
 };
 
+/* To Do (version 9 C) : une tâche (phrases propres aux tâches de départ, sinon générales), plusieurs, prévision d'achat. */
+const PHRASES_TACHES = {
+  taches_jour: [
+    '« {nom} » : c’est aujourd’hui. Le garage compte sur toi.',
+    '« {nom} » arrive à échéance. Pas de panique, juste un coup de clé.',
+    'Rendez-vous du jour : « {nom} ». Le mécano, c’est toi.',
+    'L’agenda de la maison a parlé : « {nom} », aujourd’hui.',
+    '« {nom} » : la pendule a sonné. Une petite intervention et on n’en parle plus.',
+    'Ordre de mission du jour : « {nom} ». Exécution, pilote.',
+    'Aujourd’hui au programme : « {nom} ». Le reste peut attendre.',
+    '« {nom} » t’attend. Promis, ça prend moins de temps que d’y penser.',
+  ],
+  taches_retard: [
+    '« {nom} » : en retard de {retard}. La maison commence à chuchoter dans ton dos.',
+    '« {nom} » attend depuis {retard}. Elle a fini par s’asseoir.',
+    '{retard} de retard pour « {nom} ». Même Moon a remarqué.',
+    '« {nom} » : {retard} de retard. Les pièces détachées commencent à se syndiquer.',
+    'Petit rappel du chef d’atelier : « {nom} », {retard} de retard. Hop hop.',
+    '« {nom} » : {retard} que ça traîne. On appelle ça de la patine ?',
+    'Le tableau de bord clignote rouge : « {nom} », {retard} de retard.',
+    '« {nom} » a {retard} de retard. Elle ne va pas se faire toute seule, hein.',
+  ],
+  taches_plusieurs: [
+    '{n} tâches t’attendent : {liste}. Le garage a besoin de son mécano.',
+    'Le tableau To Do clignote : {liste}. Café, gants, et c’est parti.',
+    '{n} rappels de la maison : {liste}. Une à la fois, champion.',
+    'Embouteillage au stand : {liste}. Il est temps de sortir les outils.',
+    'Liste du jour : {liste}. Tu as le droit de commencer par la plus facile.',
+    '{n} tâches en file d’attente ({liste}). La maison tient les comptes.',
+    'Revue technique : {liste}. Rien de grave, mais rien de fait non plus.',
+    'Le chef d’atelier a une liste : {liste}. Devine qui s’y colle.',
+  ],
+  taches_achat: [
+    '« {nom} » : {age} depuis la dernière fois, ça tient en moyenne {duree}. Pense à en racheter.',
+    '« {nom} » : {age} au compteur, la moyenne est à {duree}. Le stock suit ?',
+    'Prévision d’achat : « {nom} » arrive au bout ({age} sur {duree} en moyenne).',
+    '« {nom} » : bientôt la fin ({age}, moyenne {duree}). Un détour par le magasin ?',
+    'Le garage anticipe : « {nom} », {age} déjà, environ {duree} d’habitude. Une de réserve ?',
+    '« {nom} » fatigue : {age} sur {duree} en moyenne. Prévois la relève.',
+    'Petit conseil de mécano : « {nom} », {age} au compteur. Il en faudra bientôt.',
+    '« {nom} » : {age}. À {duree} en moyenne, mieux vaut en avoir d’avance.',
+  ],
+  achat_depart_gaz: [
+    'Ta bouteille de gaz a {age}. En moyenne, elle en tient {duree}. Une de réserve à la cave ?',
+    'Bouteille de gaz : {age} au compteur, {duree} en moyenne. Le prochain barbecue te remerciera.',
+    'Le gaz a {age}. Tu connais la suite : plus de flamme au pire moment. Une de réserve ?',
+    'Bouteille de gaz : {age} sur {duree} en moyenne. Avant la panne sèche, la cave.',
+  ],
+  achat_depart_sel: [
+    'Les pastilles de sel ont {age}. En moyenne, elles tiennent {duree}. Il reste un sac à la cave ?',
+    'Pastilles de sel : {age}, moyenne {duree}. Le calcaire affûte déjà ses griffes.',
+    'Bientôt plus de sel ({age} sur {duree}). Un sac de réserve, pilote ?',
+    'Le sel tient environ {duree}, et il a {age}. Le magasin, c’est par là.',
+  ],
+  tache_depart_douche: [
+    'Le filtre de douche a fondé une colonie. Intervention requise.',
+    'Le filtre de douche réclame un détartrage. Il commence à parler calcaire.',
+    'Le filtre de douche : la douche coule, mais elle soupire. À toi de jouer.',
+    'Alerte au filtre de douche : la civilisation du calcaire prospère.',
+  ],
+  tache_depart_evier: [
+    'Le filtre de l’évier de la salle de bain fait de la rétention. Démontage, nettoyage, fierté.',
+    'L’évier de la salle de bain : son filtre a des choses à te montrer. Pas jolies.',
+    'Le filtre de l’évier a gardé quelques souvenirs. Il est temps de les jeter.',
+    'Petit rendez-vous intime avec le filtre de l’évier. Gants conseillés.',
+  ],
+  tache_depart_sel: [
+    'Les pastilles de sel, c’est maintenant. L’adoucisseur a soif.',
+    'L’adoucisseur réclame son sel. Sinon le calcaire prend le pouvoir.',
+    'Sel dans l’adoucisseur : deux minutes, et la tuyauterie te dit merci.',
+    'Pastilles de sel au rapport. L’adoucisseur fait la tête.',
+  ],
+  tache_depart_gaz: [
+    'La bouteille de gaz est à changer. Clé à molette, et que la flamme soit.',
+    'Bouteille de gaz : relève de la garde. La vide à la cave, la pleine en piste.',
+    'Changement de bouteille de gaz au programme. Le barbecue attend son carburant.',
+    'Le gaz, c’est l’heure de la relève. Pas d’étincelle, juste du savoir-faire.',
+  ],
+  tache_depart_vermifuge: [
+    'Le vermifuge de Moon, c’est maintenant. Prépare la friandise de camouflage.',
+    'Moon : rendez-vous vermifuge. Il va faire semblant de ne pas comprendre.',
+    'Vermifuge pour Moon. Il te fera les yeux doux, ne cède pas.',
+    'Opération vermifuge : cible Moon, arme fromage. Bonne chance.',
+  ],
+  tache_depart_pneus: [
+    'Les pneus de la voiture, c’est la saison. Le garage t’attend (le vrai).',
+    'Changement de pneus au programme. Fangio approuve.',
+    'Pneus de la voiture : c’est le mois. Prends rendez-vous avant tout le monde.',
+    'La saison des pneus est ouverte. Fangio a déjà sorti la clé en croix.',
+  ],
+  tache_depart_moto: [
+    'Révision de la moto : c’est le mois. Rossi ne roule pas sur une machine fatiguée.',
+    'La bécane réclame sa révision. Avant la saison, pas pendant.',
+    'Révision de la moto au programme. Huile neuve, sourire neuf.',
+    'La moto veut voir son mécano. Prends rendez-vous, pilote.',
+  ],
+};
+Object.keys(PHRASES_TACHES).forEach(function (k) { PHRASES[k] = PHRASES_TACHES[k]; });
+
 const TITRES = {
   eau: 'Quoi dans le goulot ?', defi: 'Défi du mois', defi_victoire: 'Défi réussi !', bise: 'Bise du matin',
   becane: 'Fangio ou Rossi ?', bois: 'Burn on the fire', love: 'Love is in the Air', balance: 'La balance',
+  taches_jour: 'To Do', taches_retard: 'To Do', taches_plusieurs: 'To Do', taches_achat: 'À racheter', achat_depart_gaz: 'À racheter', achat_depart_sel: 'À racheter',
   serie_guitare: 'Tu grattes ou quoi ?', serie_eau: 'Série en danger', serie_marche: 'Série en danger', serie_journal: 'Série en danger',
 };
 const TAGS = {
   eau: ['droplet'], defi: ['checkered_flag'], defi_victoire: ['trophy'], bise: ['wind_face'], becane: ['motorcycle'],
-  bois: ['wood'], love: ['sparkles'], balance: ['scales'], serie_guitare: ['guitar'], serie_eau: ['droplet'], serie_marche: ['athletic_shoe'], serie_journal: ['notebook'],
+  bois: ['wood'], love: ['sparkles'], balance: ['scales'], taches: ['clipboard'], serie_guitare: ['guitar'], serie_eau: ['droplet'], serie_marche: ['athletic_shoe'], serie_journal: ['notebook'],
 };
+
+['douche', 'evier', 'sel', 'gaz', 'vermifuge', 'pneus', 'moto'].forEach(function (k) { TITRES['tache_depart_' + k] = 'To Do'; });
 
 /** Tire une phrase au hasard, sans répéter les 3 dernières de ce type, et remplace les {variables}. */
 function phrase_(famille, vars, memoriser) {
@@ -287,7 +389,8 @@ function phrase_(famille, vars, memoriser) {
   let dernieres = {};
   try { dernieres = JSON.parse(props.getProperty('NOTIF_DERNIERES') || '{}'); } catch (e) { dernieres = {}; }
   const evitees = dernieres[famille] || [];
-  const possibles = liste.map(function (p, i) { return i; }).filter(function (i) { return evitees.indexOf(i) < 0; });
+  let possibles = liste.map(function (p, i) { return i; }).filter(function (i) { return evitees.indexOf(i) < 0; });
+  if (!possibles.length) possibles = liste.map(function (p, i) { return i; });
   const i = possibles[Math.floor(Math.random() * possibles.length)];
   if (memoriser) {
     dernieres[famille] = evitees.concat([i]).slice(-3);
@@ -518,6 +621,88 @@ function estBiseNotif_(c, v) {
   return v && v.vent >= s('biseVitesse', 15) && v.dir >= s('biseDirMin', 20) && v.dir <= s('biseDirMax', 100);
 }
 
+/* ---------- To Do (version 9 C) : même calcul que js/taches.js ---------- */
+
+const MOIS_NOTIF_ = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const utcJour_ = function (s) { const p = String(s).split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); };
+const texteUtc_ = function (ms) { const d = new Date(ms); return d.getUTCFullYear() + '-' + p2_(d.getUTCMonth() + 1) + '-' + p2_(d.getUTCDate()); };
+const decalerUtc_ = function (s, n) { return texteUtc_(utcJour_(s) + n * 86400000); };
+const ecartJours_ = function (a, b) { return Math.round((utcJour_(b) - utcJour_(a)) / 86400000); };
+
+/** 12 → « 12 jours », 35 → « 5 semaines », 137 → « 4,5 mois ». */
+function dureeTexteNotif_(jours) {
+  const j = Math.max(0, Math.round(jours));
+  if (j < 14) return j + ' jour' + (j > 1 ? 's' : '');
+  if (j < 60) { const s = Math.round(j / 7); return s + ' semaine' + (s > 1 ? 's' : ''); }
+  const m = Math.round((j / 30.44) * 2) / 2;
+  return String(m).replace('.', ',') + ' mois';
+}
+
+function tachesNotif_(c) {
+  if (!c.taches) {
+    c.taches = lireLignes_(c.ss, 'taches').filter(function (t) { return t.actif !== 'non'; });
+    c.tachesFaites = lireLignes_(c.ss, 'tachesFaites').filter(function (f) { return f.date && f.tache_id; });
+  }
+  return { taches: c.taches, faites: c.tachesFaites };
+}
+
+/** État d'une tâche un jour donné : { voyant, echeance, debut, jours, jamais, stats }. */
+function etatTacheNotif_(t, faites, aujourdhui) {
+  const l = faites.filter(function (f) { return f.tache_id === t.id; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  const faits = l.filter(function (f) { return f.type !== 'report'; });
+  const reports = l.filter(function (f) { return f.type === 'report'; });
+  const intervalles = [];
+  for (let i = 1; i < faits.length; i++) intervalles.push(ecartJours_(faits[i - 1].date, faits[i].date));
+  const moyenne = intervalles.length ? intervalles.reduce(function (a, b) { return a + b; }, 0) / intervalles.length : null;
+  const derniere = faits.length ? faits[faits.length - 1].date : null;
+  const stats = { nombre: faits.length, derniere: derniere, moyenne: moyenne };
+  const fixe = t.type_rappel === 'fixe';
+  const reelle = !fixe && t.duree_reelle === 'oui' && faits.length >= 3 && moyenne != null;
+  const ajouter = function (date, sansReelle) {
+    if (reelle && !sansReelle) return decalerUtc_(date, Math.round(moyenne));
+    const n = Number(t.intervalle) > 0 ? Number(t.intervalle) : 1;
+    if (t.unite === 'semaines') return decalerUtc_(date, 7 * n);
+    const p = date.split('-').map(Number);
+    const cible = new Date(Date.UTC(p[0], p[1] - 1 + n, 1));
+    const dernierJour = new Date(Date.UTC(cible.getUTCFullYear(), cible.getUTCMonth() + 1, 0)).getUTCDate();
+    return texteUtc_(Date.UTC(cible.getUTCFullYear(), cible.getUTCMonth(), Math.min(p[2], dernierJour)));
+  };
+  let echeance = null;
+  let debut = null;
+  if (fixe) {
+    const mois = String(t.mois_fixes || '').split(',').map(Number).filter(function (m) { return m >= 1 && m <= 12; }).sort(function (a, b) { return a - b; });
+    const an = Number(aujourdhui.slice(0, 4));
+    const fenetres = [];
+    for (let a = an - 1; a <= an + 2; a++) {
+      mois.forEach(function (m) {
+        fenetres.push({ debut: a + '-' + p2_(m) + '-01', fin: texteUtc_(Date.UTC(a, m, 0)) });
+      });
+    }
+    const f = fenetres.filter(function (w) { return derniere ? decalerUtc_(w.debut, -31) > derniere : w.fin >= aujourdhui; })[0];
+    if (f) { echeance = f.fin; debut = f.debut; }
+  } else if (derniere) {
+    echeance = ajouter(derniere);
+    debut = echeance;
+  }
+  let reporte = false;
+  reports.forEach(function (r) {
+    if (derniere && r.date <= derniere) return;
+    echeance = decalerUtc_(echeance && echeance > r.date ? echeance : r.date, 7);
+    if (!debut || debut > echeance) debut = echeance;
+    reporte = true;
+  });
+  if ((!derniere && !fixe && !reporte) || !echeance) return { voyant: 'orange', jamais: true, stats: stats };
+  const jours = ecartJours_(aujourdhui, echeance);
+  let voyant = 'vert';
+  if (jours < 0) voyant = 'rouge';
+  else if (fixe && !reporte && aujourdhui >= debut) voyant = 'orange';
+  else if (ecartJours_(aujourdhui, fixe && !reporte ? debut : echeance) <= 7) voyant = 'orange';
+  return {
+    voyant: voyant, echeance: echeance, debut: fixe && !reporte ? debut : echeance, jours: jours, jamais: false, stats: stats,
+    dureeRythme: !fixe && derniere ? (moyenne != null ? moyenne : ecartJours_(derniere, ajouter(derniere, true))) : null,
+  };
+}
+
 /* =====================================================================
    Les règles : chacune renvoie { ok, cle, famille, vars, onglet } (ok = conditions remplies)
    ===================================================================== */
@@ -596,6 +781,41 @@ const REGLES = {
     const dimanche = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay() === 0;
     const pese = c.fiche.poids_kg !== null && c.fiche.poids_kg !== undefined && c.fiche.poids_kg !== '';
     return { ok: dimanche && dansCreneau_(c, '09:00', 120) && !pese && !dejaEnvoye_(c, 'balance', c.jour), cle: 'balance', famille: 'balance', onglet: 'whatsup', vars: {} };
+  },
+
+  /* TO DO (version 9 C) : à 9 h, quand une tâche arrive à échéance aujourd'hui, ou en retard (au plus tous les 3 jours),
+     sinon une prévision d'achat (une seule fois par tâche et par cycle). */
+  taches: function (c) {
+    const d = tachesNotif_(c);
+    const etats = d.taches.map(function (t) { return { t: t, e: etatTacheNotif_(t, d.faites, c.jour) }; });
+    const creneau = dansCreneau_(c, '09:00', 120) && !c.journal.some(function (j) { return j.date === c.jour && j.type.indexOf('taches') === 0; });
+    const dues = etats.filter(function (x) { return !x.e.jamais && (x.e.voyant === 'rouge' || x.e.debut === c.jour); })
+      .sort(function (a, b) { return a.e.jours - b.e.jours; });
+    const nouvelle = dues.some(function (x) { return x.e.debut === c.jour; });
+    const recent = c.journal.some(function (j) { return j.type === 'taches' && j.date > decalerJour_(c.jour, -3); });
+    if (dues.length && (nouvelle || !recent)) {
+      if (dues.length === 1) {
+        const x = dues[0];
+        const retard = x.e.jours < 0 ? dureeTexteNotif_(-x.e.jours) : null;
+        const propre = PHRASES['tache_' + String(x.t.id).replace(/-/g, '_')] ? 'tache_' + String(x.t.id).replace(/-/g, '_') : null;
+        return { ok: creneau, cle: 'taches', famille: propre || (retard ? 'taches_retard' : 'taches_jour'), onglet: 'todo', vars: { nom: x.t.nom, retard: retard } };
+      }
+      const noms = dues.map(function (x) { return '« ' + x.t.nom + ' »'; });
+      const liste = noms.length > 3 ? noms.slice(0, 2).join(', ') + ' et ' + (noms.length - 2) + ' autres' : noms.slice(0, -1).join(', ') + ' et ' + noms[noms.length - 1];
+      return { ok: creneau, cle: 'taches', famille: 'taches_plusieurs', onglet: 'todo', vars: { n: dues.length, liste: liste } };
+    }
+    // Prévision d'achat : « tous les… » avec l'option, dès N semaines avant l'échéance.
+    const achats = etats.filter(function (x) {
+      return x.t.type_rappel !== 'fixe' && Number(x.t.prevenir_semaines) > 0 && !x.e.jamais && x.e.stats.derniere
+        && x.e.jours <= Number(x.t.prevenir_semaines) * 7 && !dejaEnvoye_(c, 'taches achat ' + x.t.id + ' ' + x.e.stats.derniere);
+    });
+    if (achats.length) {
+      const x = achats[0];
+      const vars = { nom: x.t.nom, age: dureeTexteNotif_(ecartJours_(x.e.stats.derniere, c.jour)), duree: dureeTexteNotif_(x.e.dureeRythme) };
+      return { ok: creneau, cle: 'taches achat ' + x.t.id + ' ' + x.e.stats.derniere, famille: PHRASES['achat_' + String(x.t.id).replace(/-/g, '_')] ? 'achat_' + String(x.t.id).replace(/-/g, '_') : 'taches_achat', onglet: 'todo', vars: vars };
+    }
+    const exemple = etats[0];
+    return { ok: false, cle: 'taches', famille: 'taches_retard', onglet: 'todo', vars: { nom: exemple ? exemple.t.nom : 'Nettoyer le filtre de douche', retard: '5 jours' } };
   },
 
   /* LOVE IS IN THE AIR : à 13 h, si My Love est encore vide aujourd'hui. Texte discret, rien de personnel. */
@@ -687,6 +907,7 @@ function notifierTest_(type) {
 
 /** Action « notifier » de la Web App : { regle: 'test' | 'eau' | … } depuis les Réglages de l'app. */
 function notifierDepuisApp_(requete) {
+  if (requete.regle === 'simulation') return simulerDimanche_();
   const r = notifierTest_(String(requete.regle || 'test'));
   return { ok: true, texte: r.texte, conditions: r.conditions === undefined ? null : r.conditions };
 }
@@ -697,4 +918,35 @@ function etatNotifications_() {
   const installe = !!(props.getProperty('TELEGRAM_JETON') && props.getProperty('TELEGRAM_CHAT'));
   const declencheur = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'moteurNotifications'; });
   return { installe: installe, declencheur: declencheur, canal: 'Telegram' };
+}
+
+/**
+ * Outils de test (version 9 C) : fait tourner le moteur comme si on était dimanche (aujourd'hui si c'est dimanche,
+ * sinon le prochain) à 9 h 15. Chaque règle dont les conditions seraient remplies envoie un message « [Simulation] »,
+ * dans l'ordre de priorité et dans la limite du maximum par jour. Rien n'est noté comme un vrai envoi.
+ */
+function simulerDimanche_() {
+  const maintenant = new Date();
+  const jourSemaine = Number(Utilities.formatDate(maintenant, FUSEAU, 'u')) % 7; // 0 = dimanche
+  const date = decalerJour_(Utilities.formatDate(maintenant, FUSEAU, 'yyyy-MM-dd'), jourSemaine === 0 ? 0 : 7 - jourSemaine);
+  const quand = Utilities.parseDate(date + ' 09:15', FUSEAU, 'yyyy-MM-dd HH:mm');
+  const c = contexteNotif_(quand);
+  c.journal = c.journal.filter(function (j) { return j.date !== c.jour; }); // comme si rien n'était encore parti ce jour-là
+  const reel = { ss: c.ss, maintenant: maintenant, jour: Utilities.formatDate(maintenant, FUSEAU, 'yyyy-MM-dd'), journal: [] };
+  const envoyes = [];
+  NOTIF_PRIORITE.forEach(function (type) {
+    if (envoyes.length >= c.max || !c.actif(type) || type === 'bise' || type === 'becane') return; // pas de météo future
+    let r;
+    try { r = REGLES[type](c); } catch (e) { Logger.log('Simulation ' + type + ' : ' + e.message); return; }
+    if (!r.ok) return;
+    const texte = phrase_(r.famille, r.vars, false);
+    envoyerMessage_({ titre: '[Simulation] ' + TITRES[r.famille], texte: texte, onglet: r.onglet }, c.reglages);
+    journaliser_(reel, 'test simulation ' + type, texte);
+    envoyes.push(TITRES[r.famille] + ' : ' + texte);
+  });
+  return {
+    ok: true,
+    texte: envoyes.length ? envoyes.join(' · ') : 'Rien ne partirait le ' + date + ' à 9 h 15.',
+    conditions: null, simulation: date, nombre: envoyes.length,
+  };
 }

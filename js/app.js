@@ -27,9 +27,9 @@ import { attendreAucunEcran } from './ecran.js';
 import { afficherPensee, ouvrirFavoris } from './ecran-pensee.js';
 import { ouvrirHistorique } from './ecran-historique.js';
 import { ouvrirTaches } from './ecran-taches.js';
-import { nombreEnRetard, TACHES_DEPART, normaliserTache } from './taches.js';
+import { nombreEnRetard, avecTacheTest, TACHES_DEPART, normaliserTache } from './taches.js';
 
-export const VERSION = 'v9b-1';
+export const VERSION = 'v9c-1';
 
 const etat = {
   aujourdhui: null, // jour courant selon l'heure de bascule
@@ -461,10 +461,10 @@ async function resultatsDefis() {
 /** Toutes les données utiles aux médailles et au livre de bord (jamais de contenu Perso n'en sort). */
 async function donneesCompletes() {
   await viderSaisieEnAttente();
-  const [fiches, marches, tentations, defis, medailles] = await Promise.all(
-    ['fiches', 'marches', 'tentations', 'defis', 'medailles'].map((m) => TMDB.tout(m)));
+  const [fiches, marches, tentations, defis, medailles, taches, tachesFaites] = await Promise.all(
+    ['fiches', 'marches', 'tentations', 'defis', 'medailles', 'taches', 'tachesFaites'].map((m) => TMDB.tout(m)));
   return {
-    fiches, marches, tentations, defis, medaillesObtenues: medailles,
+    fiches, marches, tentations, defis, medaillesObtenues: medailles, taches, tachesFaites, aujourdhui: etat.aujourdhui,
     cagnotte: ctx.cagnotte, reports: ctx.reportsSaisons, objectifEau: ctx.objectifEau, hiver: ctx.hiver,
     balanceObjectif: reglage('balanceObjectif'),
   };
@@ -1010,7 +1010,7 @@ async function majPastilleToDo() {
   const p = document.getElementById('pastille-todo');
   if (!p) return;
   const [taches, faites] = await Promise.all([TMDB.tout('taches'), TMDB.tout('tachesFaites')]);
-  const n = nombreEnRetard(taches, faites, etat.aujourdhui);
+  const n = nombreEnRetard(taches, avecTacheTest(taches, faites, etat.aujourdhui), etat.aujourdhui);
   p.hidden = n === 0;
   p.textContent = String(n);
   $('btn-todo').setAttribute('aria-label', n ? `To Do : ${n} tâche${n > 1 ? 's' : ''} en retard` : 'To Do');
@@ -1116,6 +1116,8 @@ async function demarrer() {
   }
   // Ouverture depuis une notification ntfy (lien « Click ») : directement sur le bon onglet.
   const ongletDemande = params.get('onglet');
+  const ouvrirTodo = ongletDemande === 'todo'; // notification To Do : l'écran des tâches, sans pensée à cette ouverture
+  if (ouvrirTodo) history.replaceState(null, '', location.pathname);
   if (ongletDemande && ONGLETS.some((o) => o.id === ongletDemande)) {
     history.replaceState(null, '', location.pathname);
     demandeEmpreinte = ongletDemande === 'perso';
@@ -1149,7 +1151,8 @@ async function demarrer() {
   const premiereSynchro = synchroComplete();
   premiereSynchro.finally(() => { tachesDeDepart(); meteoAutomatique(); netatmoAutomatique(); completerHistorique().then(completerNetatmo); });
   // Ouverture par un partage ou un raccourci : pas de pensée en plein écran (elle viendra à la prochaine ouverture).
-  if (!ouvertParPartage && !raccourci) {
+  if (ouvrirTodo) Promise.race([premiereSynchro, new Promise((r) => setTimeout(r, 3000))]).then(ouvrirToDo);
+  else if (!ouvertParPartage && !raccourci) {
     Promise.race([premiereSynchro, new Promise((r) => setTimeout(r, 3000))]).then(penseeDuJour).then(bilanDuDimanche).then(resultatsDefis).then(verifierMedailles).then(livreDuJour);
   }
   // Voyants et passage de 18 h (ou de l'heure de bascule) pendant que l'app reste ouverte.

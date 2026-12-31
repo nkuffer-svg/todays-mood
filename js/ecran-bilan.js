@@ -15,6 +15,7 @@ import { formatDuree, moyenneChamp } from './durees.js';
 import { scoreTentations, chf } from './boss.js';
 import { evaluerDefi } from './defis.js';
 import { plaqueDefi, nomMois } from './carte-defi.js';
+import { tachesDeLaSemaine, avecTacheTest } from './taches.js';
 
 const fmt = new Intl.NumberFormat('fr-CH', { maximumFractionDigits: 1 });
 const fmtJour = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'long' });
@@ -214,6 +215,22 @@ function blocBalance(fiches, lundi, dimanche) {
       ecart == null ? '' : ecart === 0 ? ' · stable' : ` · ${ecart > 0 ? '+' : '−'}${kg(Math.abs(ecart))} depuis la pesée précédente`));
 }
 
+/* ---------- To Do : la semaine à venir (version 9 C) ---------- */
+
+function blocTaches(taches, faites, dimanche) {
+  const actives = taches.filter((t) => t.actif !== 'non');
+  if (!actives.length) return null;
+  const liste = tachesDeLaSemaine(actives, faites, dimanche);
+  const NOMS = { rouge: 'En retard', orange: 'Cette semaine' };
+  return section('To Do : la semaine à venir',
+    liste.length
+      ? el('ul', { class: 'bilan-taches' }, ...liste.map(({ tache, etat }) => el('li', {},
+        el('span', { class: `voyant-tache ${etat.voyant}`, role: 'img', 'aria-label': NOMS[etat.voyant] }),
+        el('span', { class: 'nom-tache' }, tache.nom),
+        el('span', { class: `echeance-tache ${etat.voyant}` }, etat.texte))))
+      : el('p', { class: 'discret' }, 'Rien d’urgent cette semaine : la maison tourne toute seule.'));
+}
+
 /* ---------- Médailles ---------- */
 
 function blocMedailles(medailles, lundi, dimanche, ouvrirVitrine) {
@@ -246,7 +263,8 @@ export async function ouvrirBilan({ semaine, aujourdhui, objectifEau, ouvrirVitr
     const jours = Array.from({ length: 7 }, (_, i) => decaler(lundi, i));
     titreSemaine.textContent = `Semaine du ${fmtJour.format(depuisTexte(lundi))} au ${fmtJourAn.format(depuisTexte(dimanche))}`;
     suivante.disabled = decaler(lundi, 7) > aujourdhui;
-    const [fiches, marches, tentations, medailles] = await Promise.all([TMDB.tout('fiches'), TMDB.tout('marches'), TMDB.tout('tentations'), TMDB.tout('medailles')]);
+    const [fiches, marches, tentations, medailles, taches, tachesFaites] = await Promise.all(
+      ['fiches', 'marches', 'tentations', 'medailles', 'taches', 'tachesFaites'].map((m) => TMDB.tout(m)));
     const jusqua = dimanche < aujourdhui ? dimanche : aujourdhui;
     const defi = await TMDB.lire('defis', jusqua.slice(0, 7));
     const parDate = new Map(fiches.map((f) => [f.date, f]));
@@ -262,6 +280,7 @@ export async function ouvrirBilan({ semaine, aujourdhui, objectifEau, ouvrirVitr
       blocBoss(tentations, lundi, dimanche),
       blocDefi(defi, { fiches, marches, tentations, objectifEau }, jusqua) || '',
       blocBalance(fiches, lundi, dimanche) || '',
+      blocTaches(taches, avecTacheTest(taches, tachesFaites, aujourdhui), dimanche) || '',
       blocMedailles(medailles, lundi, dimanche, ouvrirVitrine) || '');
   }
   precedente.addEventListener('click', () => { lundi = decaler(lundi, -7); dessiner(); });

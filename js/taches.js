@@ -238,3 +238,84 @@ export function statistiquesToDo(taches, faites, aujourdhui) {
 }
 
 export const nouvelId = (prefixe) => `${prefixe}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/* ---------- Version 9 C : bilan, livre, médaille, outils de test ---------- */
+
+/** Bilan du dimanche : les tâches de la semaine à venir (en retard, ou à faire dans les 7 jours), vues depuis ce dimanche. */
+export function tachesDeLaSemaine(taches, faites, dimanche) {
+  const avant = faites.filter((f) => f.date <= dimanche);
+  return tachesTriees(taches.filter((t) => t.actif !== 'non'), avant, dimanche)
+    .filter((x) => !x.etat.jamais && (x.etat.voyant === 'rouge' || x.etat.voyant === 'orange'));
+}
+
+/** Livre de bord : tâches accomplies dans l'année (nombre de fois et dates), les plus fréquentes d'abord. */
+export function tachesDeLAnnee(taches, faites, annee) {
+  const parId = new Map(taches.map((t) => [t.id, normaliserTache(t)]));
+  const groupes = new Map();
+  for (const f of faites) {
+    if (f.type === 'report' || !String(f.date).startsWith(String(annee)) || !parId.has(f.tache_id)) continue;
+    if (!groupes.has(f.tache_id)) groupes.set(f.tache_id, []);
+    groupes.get(f.tache_id).push(f.date);
+  }
+  return [...groupes].map(([id, dates]) => ({ tache: parId.get(id), dates: dates.sort() }))
+    .sort((a, b) => b.dates.length - a.dates.length || a.tache.nom.localeCompare(b.tache.nom));
+}
+
+/** Date de création d'une réalisation, lue dans son identifiant (« f-<horodatage en base 36>… »). */
+function creeLe(f) {
+  const m = /^f-([0-9a-z]{8})/.exec(String(f.id || ''));
+  if (!m) return null;
+  const ms = parseInt(m[1], 36);
+  return ms > Date.UTC(2024, 0, 1) && ms < Date.UTC(2100, 0, 1) ? versTexte(new Date(ms)) : null;
+}
+
+/**
+ * Médaille « Fée du logis » : aucune tâche en retard pendant 91 jours d'affilée (3 mois).
+ * On compte à partir du jour où l'app a commencé à suivre les tâches (première réalisation notée, et pas avant
+ * le jour où elle a été saisie : une date d'avant l'app, rentrée après coup, ne donne pas de jours d'avance).
+ * @returns {{ valeur: number, date: string|null }}  meilleure série (jours) et date où elle atteint 91 jours
+ */
+export function feeDuLogis(taches, faites, aujourdhui, cible = 91) {
+  const actives = taches.map(normaliserTache).filter((t) => t.actif !== 'non');
+  const faits = faites.filter((f) => f.date && f.tache_id).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  if (!actives.length || !faits.length) return { valeur: 0, date: null };
+  const creations = faits.map(creeLe).filter(Boolean).sort();
+  let debut = faits[0].date;
+  if (creations.length && creations[0] > debut) debut = creations[0];
+  let courante = 0;
+  let meilleure = 0;
+  let date = null;
+  let i = 0;
+  const connues = [];
+  for (let d = debut; d <= aujourdhui; d = decaler(d, 1)) {
+    while (i < faits.length && faits[i].date <= d) connues.push(faits[i++]);
+    const retard = actives.some((t) => etatTache(t, connues, d).voyant === 'rouge');
+    courante = retard ? 0 : courante + 1;
+    if (courante > meilleure) meilleure = courante;
+    if (!date && courante >= cible) date = d;
+  }
+  return { valeur: meilleure, date };
+}
+
+/* Outils de test : une tâche « en retard » pour la session (rien n'est enregistré pour elle). */
+const CLE_TEST = 'todaysMoodTacheEnRetard';
+export function tacheEnRetardTest() {
+  try { return sessionStorage.getItem(CLE_TEST) || null; } catch { return null; }
+}
+export function definirTacheEnRetardTest(id) {
+  try { if (id) sessionStorage.setItem(CLE_TEST, id); else sessionStorage.removeItem(CLE_TEST); } catch { /* sans importance */ }
+}
+/** Réalisations avec la tâche de test mise en retard d'environ une semaine (ses vraies dates sont ignorées). */
+export function avecTacheTest(taches, faites, aujourdhui) {
+  const id = tacheEnRetardTest();
+  const t = id && taches.find((x) => x.id === id);
+  if (!t) return faites;
+  const autres = faites.filter((f) => f.tache_id !== id);
+  const tache = normaliserTache(t);
+  for (let k = 7; k < 900; k++) {
+    const essai = [...autres, { id: 'test-retard', tache_id: id, date: decaler(aujourdhui, -k), type: 'fait' }];
+    const e = etatTache(tache, essai, aujourdhui);
+    if (e.voyant === 'rouge' && e.jours <= -5) return essai;
+  }
+  return autres;
+}

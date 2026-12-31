@@ -6,6 +6,7 @@ import { bornesSaison, libelleSaison } from './whatsup.js';
 import { carteReglagesBalance } from './balance.js';
 import { carteCagnotte, carteDefi, carteNetatmo, carteNotifications } from './reglages-v4.js';
 import { calculerMedailles } from './medailles.js';
+import { normaliserTache, tacheEnRetardTest, definirTacheEnRetardTest } from './taches.js';
 import { jourCourant, decaler, depuisTexte, maintenant, simulationActive, demarrerSimulation, arreterSimulation } from './jour.js';
 
 const fmtDateCourte = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -27,14 +28,47 @@ function carteOutilsTest({ forcerMedaille } = {}) {
     demarrerSimulation(v);
     location.reload();
   });
+  // Raccourci : dimanche (le prochain, ou aujourd'hui) à 9 h.
+  const dimanche = el('button', { type: 'button', class: 'bouton discret' }, 'Dimanche à 9 h');
+  dimanche.addEventListener('click', () => {
+    const j = maintenant();
+    const v = new Date(j.getFullYear(), j.getMonth(), j.getDate() + ((7 - j.getDay()) % 7), 9, 0);
+    champ.value = `${v.getFullYear()}-${p2(v.getMonth() + 1)}-${p2(v.getDate())}T09:00`;
+  });
   return carte('Outils de test',
     el('p', { class: 'discret' }, 'Pour tester ce qui dépend de la date (bilan du dimanche, « il y a un an », séries, voyants), l’app peut faire comme si on était à une autre date et une autre heure. Pendant la simulation, rien n’est enregistré ni envoyé au Sheet. Elle s’arrête avec le bouton « Arrêter » du bandeau, ou en fermant l’app.'),
     el('label', { class: 'sous-titre-champ', for: 'simulation-date' }, 'Date et heure à simuler'),
     champ,
-    el('div', { class: 'rangee-boutons' }, demarrer,
+    el('div', { class: 'rangee-boutons' }, dimanche, demarrer,
       actif ? el('button', { type: 'button', class: 'bouton discret', onClick: () => { arreterSimulation(); location.reload(); } }, 'Arrêter la simulation') : null),
     message,
+    blocTacheEnRetard(),
     forcerMedaille ? blocForcerMedaille(forcerMedaille) : null);
+}
+
+/** Outils de test (version 9 C) : une tâche en retard pour la session (pastille, liste, bilan), rien d'enregistré. */
+function blocTacheEnRetard() {
+  const choix = el('select', { id: 'test-tache', class: 'champ' });
+  const etatTest = el('p', { class: 'discret' });
+  const majEtat = (taches) => {
+    const t = taches.find((x) => x.id === tacheEnRetardTest());
+    etatTest.textContent = t ? `En test : « ${t.nom} » est en retard jusqu’à « Arrêter » ou la fermeture de l’app.` : 'Pour voir le voyant rouge, la pastille du bouton To Do et le bilan du dimanche. Rien n’est enregistré pour cette tâche pendant le test.';
+  };
+  let taches = [];
+  TMDB.tout('taches').then((l) => {
+    taches = l.map(normaliserTache).filter((t) => t.actif !== 'non').sort((a, b) => (a.ordre ?? 999) - (b.ordre ?? 999));
+    choix.replaceChildren(...taches.map((t) => el('option', { value: t.id }, t.nom)));
+    if (tacheEnRetardTest()) choix.value = tacheEnRetardTest();
+    majEtat(taches);
+  });
+  const appliquer = (id) => { definirTacheEnRetardTest(id); location.reload(); };
+  return el('div', {},
+    el('label', { class: 'sous-titre-champ', for: 'test-tache' }, 'Mettre une tâche en retard'),
+    choix,
+    etatTest,
+    el('div', { class: 'rangee-boutons' },
+      el('button', { type: 'button', class: 'bouton discret', onClick: () => { if (choix.value) appliquer(choix.value); } }, 'Mettre en retard'),
+      tacheEnRetardTest() ? el('button', { type: 'button', class: 'bouton discret', onClick: () => appliquer(null) }, 'Arrêter') : null));
 }
 
 /** Outils de test : faire tomber une médaille (animation + vitrine, le temps de la session, jamais enregistrée). */

@@ -313,6 +313,12 @@ ou décoche tous les types dans les Réglages de l'app.
 2. **Gérer les déploiements → Modifier (crayon) → Version : Nouvelle version → Déployer.**
 3. Les onglets `Taches` et `TachesFaites` se créent tout seuls à la première synchronisation : l'app y envoie les 7 tâches de départ.
 
+## Mise à jour de la version 9, partie C (notifications To Do)
+
+1. Remplace **tout** le contenu de `Notifications.gs` par celui du dépôt (`Code.gs` ne change pas dans cette partie). Enregistre.
+2. **Gérer les déploiements → Modifier (crayon) → Version : Nouvelle version → Déployer.**
+3. Rien d'autre à lancer : le déclencheur des notifications prend la nouvelle règle « To Do » sans réinstallation. Dans les Réglages de l'app, carte « Notifications » : « Essayer » sur la ligne To Do, et « Simuler un dimanche à 9 h ».
+
 ## En cas de problème
 
 | Message dans l'app | Que faire |

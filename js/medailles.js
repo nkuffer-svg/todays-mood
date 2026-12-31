@@ -7,6 +7,7 @@ import { ventDe, estBise } from './meteo.js';
 import { lune, nomPhase } from './astro.js';
 import { minutesDe } from './durees.js';
 import { bornesMois } from './defis.js';
+import { feeDuLogis } from './taches.js';
 
 const n = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? 0 : Number(v));
 const parDateCroissante = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -140,6 +141,12 @@ export function calculerMedailles(d) {
         })),
       ];
     })(),
+
+    /* ---------- To Do (version 9 C) ---------- */
+    {
+      id: 'fee_du_logis', nom: 'Fée du logis', description: 'Aucune tâche en retard pendant 3 mois d’affilée.', icone: 'todo', cible: 91, unite: 'jours d’affilée',
+      ...(d.aujourdhui ? feeDuLogis(d.taches || [], d.tachesFaites || [], d.aujourdhui) : { valeur: 0, date: null }),
+    },
 
     /* ---------- Médailles secrètes (affichées « ? Secrète » tant qu'elles ne sont pas obtenues) ---------- */
     {
