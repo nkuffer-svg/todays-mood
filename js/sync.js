@@ -129,7 +129,7 @@ export function synchroniser({ tirer = false } = {}) {
 async function executer(tirer) {
   const resultat = {
     datesModifiees: new Set(), pastillesModifiees: false, marchesModifiees: false, penseesModifiees: false, reglagesModifies: false,
-    tentationsModifiees: false, defisModifies: false, boisModifie: false,
+    tentationsModifiees: false, defisModifies: false, boisModifie: false, tachesModifiees: false,
   };
   const attente = await compterAttente();
   if (!reglage('url') || !reglage('jeton')) {
@@ -156,7 +156,7 @@ async function executer(tirer) {
     publier({ code: err.code === 'jeton' ? 'jeton' : 'erreur', message: err.message });
   }
   if (resultat.datesModifiees.size || resultat.pastillesModifiees || resultat.marchesModifiees || resultat.penseesModifiees || resultat.reglagesModifies
-    || resultat.tentationsModifiees || resultat.defisModifies || resultat.boisModifie) {
+    || resultat.tentationsModifiees || resultat.defisModifies || resultat.boisModifie || resultat.tachesModifiees) {
     for (const fn of ecouteursDonnees) await fn(resultat);
   }
   return resultat;
@@ -237,7 +237,7 @@ async function envoyer() {
 
   // Tentations et défis (version 4 B) : ajouts / modifications et suppressions.
   const entreesEnreg = file.filter((e) => e.type === 'enreg');
-  for (const magasin of ['tentations', 'defis', 'bois', 'medailles']) {
+  for (const magasin of ['tentations', 'defis', 'bois', 'medailles', 'taches', 'tachesFaites']) {
     const entrees = entreesEnreg.filter((e) => e.magasin === magasin);
     if (!entrees.length) continue;
     const ecrits = [];
@@ -294,6 +294,10 @@ async function recevoir(resultat) {
     resultat.boisModifie = true;
   }
   if (Array.isArray(rep.medailles)) await TMDB.fusionnerEnregistrements('medailles', rep.medailles);
+  // To Do (version 9 B) : un ancien Apps Script ne renvoie pas ces listes, on garde alors les tâches locales.
+  for (const magasin of ['taches', 'tachesFaites']) {
+    if (Array.isArray(rep[magasin]) && await TMDB.fusionnerEnregistrements(magasin, rep[magasin])) resultat.tachesModifiees = true;
+  }
   if (Array.isArray(rep.pensees) && await TMDB.fusionnerPensees(rep.pensees)) {
     resultat.penseesModifiees = true;
   }

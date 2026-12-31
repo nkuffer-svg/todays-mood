@@ -1854,3 +1854,83 @@ h1 { white-space: nowrap; }
 .balance-courbe { width: 100%; height: auto; display: block; }
 .balance-courbe .courbe-etiquette { font-family: var(--etroit); font-size: 10px; fill: var(--texte-discret); }
 .balance-courbe .courbe-etiquette.objectif { fill: var(--vert); }
+
+/* ---------- To Do (version 9 B) ---------- */
+.bouton-todo { position: relative; }
+.pastille-retard {
+  position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 9px; background: #C4402C; color: #FFF6EC; border: 1.5px solid var(--fond);
+  font-family: var(--etroit); font-size: 11px; font-weight: 700; line-height: 15px; text-align: center;
+}
+.pastille-retard[hidden] { display: none; }
+.voyant-tache { flex: none; width: 11px; height: 11px; border-radius: 50%; background: #3A3026; display: inline-block; }
+.voyant-tache.rouge { background: #E0533F; box-shadow: 0 0 6px rgba(224, 83, 63, 0.7); }
+.voyant-tache.orange { background: #E8862E; box-shadow: 0 0 6px rgba(232, 134, 46, 0.6); }
+.voyant-tache.vert { background: #3E7A55; box-shadow: 0 0 5px rgba(111, 176, 138, 0.45); }
+.resume-taches { margin: 4px 0 10px; font-family: var(--etroit); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texte-discret); }
+.liste-taches { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.ligne-tache {
+  display: flex; align-items: center; gap: 6px; padding-right: 8px;
+  background: var(--carte); border: 1px solid var(--bordure); border-radius: 12px;
+}
+.ligne-tache.rouge { border-color: #6A3326; }
+.ligne-tache.masquee { opacity: 0.6; }
+.ligne-tache-corps {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 4px 10px 12px;
+  background: none; border: none; color: inherit; text-align: left; cursor: pointer; font: inherit;
+}
+.icone-tache { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--laiton-fonce); color: var(--laiton); }
+.icone-tache.grande { width: 54px; height: 54px; }
+.icone-tache.grande .icone { width: 30px; height: 30px; }
+.ligne-tache-textes { min-width: 0; display: grid; gap: 1px; }
+.nom-tache { font-weight: 600; color: var(--texte); line-height: 1.25; }
+.nom-tache.grand { margin: 0; font-family: var(--titre); font-weight: 400; font-size: 26px; letter-spacing: 0.04em; color: var(--laiton-clair); }
+.echeance-tache { font-family: var(--etroit); font-size: 13px; letter-spacing: 0.04em; color: var(--texte-2); }
+.echeance-tache.rouge { color: #E0533F; }
+.echeance-tache.orange { color: #E8A15E; }
+.echeance-tache.vert { color: var(--vert); }
+.meta-tache { font-size: 12px; color: var(--texte-discret); margin: 0; }
+.bouton-fait { flex: none; }
+.prevision-achat {
+  display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; padding: 10px 12px;
+  border-radius: 10px; background: var(--selection); border: 1px solid var(--laiton-fonce); border-left: 3px solid var(--laiton);
+}
+.prevision-achat p { margin: 0; }
+.prevision-achat strong { display: block; font-family: var(--etroit); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--laiton-clair); }
+.taches-masquees summary { cursor: pointer; font-family: var(--etroit); color: var(--texte-discret); margin-bottom: 8px; }
+.retour-taches { margin-bottom: 10px; }
+.tete-tache { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.etat-tache { display: flex; align-items: center; gap: 6px; margin: 4px 0 2px; flex-wrap: wrap; }
+.etat-tache small { color: var(--texte-discret); }
+.zone-fait { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--creux); border: 1px solid var(--bordure); }
+.intertitre-tache { margin: 18px 0 8px; font-family: var(--titre); font-weight: 400; font-size: 20px; letter-spacing: 0.08em; color: var(--laiton); }
+.historique-tache { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.historique-tache li { display: flex; align-items: center; gap: 8px; padding: 2px 0 2px 10px; border-left: 2px solid var(--bordure-forte); }
+.historique-tache li span { flex: 1; }
+.historique-tache small { color: var(--texte-discret); }
+.bouton-icone.petit { width: 36px; height: 36px; }
+.note-tache { width: 100%; resize: vertical; margin-bottom: 10px; }
+.ligne-intervalle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
+.champ-court { width: 5em; text-align: center; }
+.choix-icones .pastille-icone { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+.choix-mois { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.choix-mois .pastille { padding-left: 0; padding-right: 0; justify-content: center; text-align: center; }
+.actions-tache { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--bordure); }
+.bouton.danger { color: #E0533F; border-color: #6A3326; }
+.tableau-stats-taches { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tableau-stats-taches th { font-family: var(--etroit); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 11px; color: var(--laiton); text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--laiton-fonce); }
+.tableau-stats-taches td { padding: 8px 4px; border-bottom: 1px solid var(--bordure); vertical-align: middle; }
+.tableau-stats-taches td:not(:first-child), .tableau-stats-taches th:not(:first-child) { text-align: right; white-space: nowrap; }
+.tableau-stats-taches tr.masquee { opacity: 0.55; }
+.lien-tache { background: none; border: none; color: var(--texte); font: inherit; text-align: left; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; padding: 0; }
+.lien-tache .icone { color: var(--laiton); flex: none; }
+
+/* En-tête : un bouton de plus (To Do, version 9 B) — on resserre sur les écrans étroits. */
+.entete-actions { min-width: 0; }
+@media (max-width: 460px) {
+  .entete { gap: 6px; }
+  h1 { font-size: 23px; letter-spacing: 0.05em; }
+  .entete-actions { gap: 3px; }
+  .entete .bouton-icone { width: 40px; height: 40px; }
+  .entete .etat-sync { padding: 0 8px; font-size: 10px; letter-spacing: 0.06em; max-width: 92px; }
+}

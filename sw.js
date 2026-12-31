@@ -4,7 +4,7 @@
 'use strict';
 importScripts('./db.js');
 
-const VERSION = 'v9a-1';
+const VERSION = 'v9b-1';
 const CACHE = 'todays-mood-' + VERSION;
 const CACHE_POLICES = 'todays-mood-polices';
 const FICHIERS = [
@@ -61,6 +61,8 @@ const FICHIERS = [
   './js/whatsup.js',
   './js/repas.js',
   './js/balance.js',
+  './js/taches.js',
+  './js/ecran-taches.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

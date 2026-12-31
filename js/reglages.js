@@ -21,6 +21,8 @@ export const REGLAGES_PARTAGES = [
   'notifTypes', 'notifCalmeDebut', 'notifCalmeFin', 'notifMax', 'adresseApp',
   // Version 9, partie A : la balance
   'balanceMin', 'balanceMax', 'balanceObjectif', 'balancePartage',
+  // Version 9, partie B : tâches de départ déjà créées
+  'tachesDepart',
 ];
 
 const cache = { ...DEFAUTS };

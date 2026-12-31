@@ -8,7 +8,7 @@
  * et rangé dans les Propriétés du script.
  */
 
-const VERSION = 'v9a-1';
+const VERSION = 'v9b-1';
 
 const COLONNES_FICHES = [
   'date', 'modifie_le', 'pensee_id',
@@ -65,6 +65,9 @@ const ONGLETS = {
   Medailles: ['id', 'date'],
   // Version 6 : journal des notifications envoyées
   Notifications: ['date', 'heure', 'type', 'texte'],
+  // Version 9, partie B : To Do
+  Taches: ['id', 'nom', 'icone', 'type_rappel', 'intervalle', 'unite', 'mois_fixes', 'duree_reelle', 'prevenir_semaines', 'note', 'photo', 'actif', 'ordre'],
+  TachesFaites: ['id', 'tache_id', 'date', 'type'],
 };
 
 /**
@@ -76,6 +79,9 @@ const ENREGISTREMENTS = {
   defis: { onglet: 'Defis', cle: 'mois', texte: ['mois', 'type', 'compteur', 'libelle', 'resultat'], nombres: ['cible'] },
   bois: { onglet: 'Bois', cle: 'date', texte: ['date'], nombres: ['steres'] },
   medailles: { onglet: 'Medailles', cle: 'id', texte: ['id', 'date'], nombres: [] },
+  // Version 9, partie B : To Do
+  taches: { onglet: 'Taches', cle: 'id', texte: ['id', 'nom', 'icone', 'type_rappel', 'unite', 'mois_fixes', 'duree_reelle', 'note', 'photo', 'actif'], nombres: ['intervalle', 'prevenir_semaines', 'ordre'] },
+  tachesFaites: { onglet: 'TachesFaites', cle: 'id', texte: ['id', 'tache_id', 'date', 'type'], nombres: [] },
 };
 
 const NOM_DOSSIER_PHOTOS = "Today's Mood – photos";
@@ -94,6 +100,8 @@ const REGLAGES_AUTORISES = [
   'notifTypes', 'notifCalmeDebut', 'notifCalmeFin', 'notifMax', 'adresseApp',
   // Version 9, partie A : la balance
   'balanceMin', 'balanceMax', 'balanceObjectif', 'balancePartage',
+  // Version 9, partie B : tâches de départ déjà créées
+  'tachesDepart',
 ];
 
 const PASTILLES_DEFAUT = ['Job', 'Maison', 'Famille élargie', 'Famille', 'Réflexion', 'Pensée', 'Scène de vie'];
@@ -269,7 +277,8 @@ function traiter_(requete) {
     }
     case 'lire':
       return { ok: true, fiches: lireFiches_(ss), pastilles: lirePastilles_(ss), marches: lireMarches_(ss), pensees: lirePensees_(ss), reglages: lireReglages_(ss), sauvegarde: derniereSauvegarde_(),
-        tentations: lireLignes_(ss, 'tentations'), defis: lireLignes_(ss, 'defis'), bois: lireLignes_(ss, 'bois'), medailles: lireLignes_(ss, 'medailles') };
+        tentations: lireLignes_(ss, 'tentations'), defis: lireLignes_(ss, 'defis'), bois: lireLignes_(ss, 'bois'), medailles: lireLignes_(ss, 'medailles'),
+        taches: lireLignes_(ss, 'taches'), tachesFaites: lireLignes_(ss, 'tachesFaites') };
     case 'envoyerPhoto':
       return envoyerPhoto_(requete);
     case 'notifier':
@@ -690,7 +699,8 @@ function fichierPhoto_(id) {
 
 function envoyerPhoto_(requete) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(requete.date))) throw erreur_('Date de photo invalide.', 'requete');
-  const suffixe = CHAMPS_PHOTO[requete.champ];
+  // Version 9 B : photo de la fiche pratique d'une tâche (champ « tache_<id> »).
+  const suffixe = CHAMPS_PHOTO[requete.champ] || (/^tache_[\w-]{1,60}$/.test(String(requete.champ)) ? String(requete.champ) : null);
   if (!suffixe) throw erreur_('Type de photo inconnu.', 'requete');
   if (typeof requete.donnees !== 'string' || !requete.donnees) throw erreur_('Photo vide.', 'requete');
 

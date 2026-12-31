@@ -14,12 +14,14 @@
    - defis     : un défi du mois (clé : mois AAAA-MM)
    - bois      : une livraison de bois (clé : date), en stères
    - medailles : une médaille obtenue (clé : id), avec sa date d'obtention
-   - pensees   : état d'une citation (clé : id) : favori, dernière apparition */
+   - pensees   : état d'une citation (clé : id) : favori, dernière apparition
+   - taches    : une tâche de la maison (clé : id) — version 9 B
+   - tachesFaites : une réalisation ou un report d'une tâche (clé : id) */
 (function (global) {
   'use strict';
 
   const NOM_BASE = 'todays-mood';
-  const VERSION = 7;
+  const VERSION = 8;
   const MAX_PARTAGES = 5;
   let ouverture = null;
 
@@ -44,6 +46,8 @@
         creer('defis', { keyPath: 'mois' });     // version 4 B : défi du mois
         creer('bois', { keyPath: 'date' });      // version 5 A : livraisons de bois
         creer('medailles', { keyPath: 'id' });   // version 5 B : médailles obtenues
+        creer('taches', { keyPath: 'id' });      // version 9 B : To Do, les tâches de la maison
+        creer('tachesFaites', { keyPath: 'id' }); // version 9 B : réalisations et reports des tâches
       };
       req.onsuccess = () => {
         const db = req.result;
@@ -319,7 +323,7 @@
 
   /* ---------- Enregistrements à clé (tentations, défis) : même principe que les marches ---------- */
 
-  const CLES = { tentations: 'id', defis: 'mois', bois: 'date', medailles: 'id' };
+  const CLES = { tentations: 'id', defis: 'mois', bois: 'date', medailles: 'id', taches: 'id', tachesFaites: 'id' };
 
   /** Ajoute ou modifie un enregistrement et le place dans la file (une version par modification). */
   async function ecrireEnregistrement(magasin, objet) {

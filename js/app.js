@@ -26,8 +26,10 @@ import { ouvrirBilan, bilanAutomatique } from './ecran-bilan.js';
 import { attendreAucunEcran } from './ecran.js';
 import { afficherPensee, ouvrirFavoris } from './ecran-pensee.js';
 import { ouvrirHistorique } from './ecran-historique.js';
+import { ouvrirTaches } from './ecran-taches.js';
+import { nombreEnRetard, TACHES_DEPART, normaliserTache } from './taches.js';
 
-export const VERSION = 'v9a-1';
+export const VERSION = 'v9b-1';
 
 const etat = {
   aujourdhui: null, // jour courant selon l'heure de bascule
@@ -828,6 +830,7 @@ function majEntete() {
 
 function rendre() {
   majEntete();
+  majPastilleToDo();
   const contenu = $('contenu');
   contenu.setAttribute('aria-labelledby', 'onglet-' + etat.onglet);
   contenu.replaceChildren(...rendreOnglet(etat.onglet, ctx));
@@ -918,6 +921,9 @@ function construireEntete() {
     if (j != null) { changerOnglet(ONGLETS[j].id); $('onglet-' + ONGLETS[j].id).focus(); }
   });
 
+  $('btn-todo').append(icone('todo'), el('span', { class: 'pastille-retard', id: 'pastille-todo', hidden: true }));
+  $('btn-todo').addEventListener('click', () => ouvrirToDo());
+
   const reglagesComplets = () => ouvrirLesReglages();
   $('btn-reglages').addEventListener('click', reglagesComplets);
   $('btn-sync').addEventListener('click', reglagesComplets);
@@ -997,7 +1003,36 @@ async function executerRaccourci(nom) {
 
 /* ---------- Synchronisation ---------- */
 
+/* ---------- To Do (version 9 B) ---------- */
+
+/** Pastille rouge du bouton To Do : nombre de tâches en retard. */
+async function majPastilleToDo() {
+  const p = document.getElementById('pastille-todo');
+  if (!p) return;
+  const [taches, faites] = await Promise.all([TMDB.tout('taches'), TMDB.tout('tachesFaites')]);
+  const n = nombreEnRetard(taches, faites, etat.aujourdhui);
+  p.hidden = n === 0;
+  p.textContent = String(n);
+  $('btn-todo').setAttribute('aria-label', n ? `To Do : ${n} tâche${n > 1 ? 's' : ''} en retard` : 'To Do');
+}
+
+function ouvrirToDo() {
+  return ouvrirTaches({ aujourdhui: etat.aujourdhui, surChangement: majPastilleToDo, message: afficherMessage });
+}
+
+/** Tâches de départ, une seule fois (réglage partagé « tachesDepart ») et seulement si le Sheet a été lu. */
+async function tachesDeDepart() {
+  if (simulationActive() || reglage('tachesDepart') === true) return;
+  if (reglage('url') && !reglage('derniereSynchro')) return; // Sheet pas encore lu : on réessaiera à la prochaine ouverture
+  const existantes = new Set((await TMDB.tout('taches')).map((t) => t.id));
+  for (const t of TACHES_DEPART) if (!existantes.has(t.id)) await TMDB.ecrireEnregistrement('taches', t);
+  await definirReglage('tachesDepart', true);
+  synchroniser();
+  majPastilleToDo();
+}
+
 async function apresSynchro(resultat) {
+  majPastilleToDo();
   if (texteEnAttente) return; // ne pas effacer une saisie en cours ; la suite viendra à la prochaine synchro
   if (resultat.reglagesModifies && verifierChangementDeJour()) return;
   let redessiner = false;
@@ -1058,6 +1093,12 @@ async function demarrer() {
   surDonnees(apresSynchro);
   verrou.surChangement(() => { if (etat.onglet === 'perso') rendre(); });
   surPhotoEnvoyee(async (date, champ, lien) => {
+    if (champ.startsWith('tache_')) {
+      // Photo de la fiche pratique d'une tâche To Do : le lien Drive va dans la tâche.
+      const t = await TMDB.lire('taches', champ.slice(6));
+      if (t) await TMDB.ecrireEnregistrement('taches', normaliserTache({ ...t, photo: lien }));
+      return;
+    }
     await appliquerChamps(date, { [champ]: lien });
     if (date === etat.date && ['matin', 'journee', 'soir'].includes(etat.onglet)) rendre();
   });
@@ -1106,7 +1147,7 @@ async function demarrer() {
   // D'abord relire le Sheet (la météo et la pensée du jour y sont peut-être déjà), puis la météo
   // automatique. La pensée n'attend la synchro que 3 s au plus, pour s'afficher dès l'ouverture.
   const premiereSynchro = synchroComplete();
-  premiereSynchro.finally(() => { meteoAutomatique(); netatmoAutomatique(); completerHistorique().then(completerNetatmo); });
+  premiereSynchro.finally(() => { tachesDeDepart(); meteoAutomatique(); netatmoAutomatique(); completerHistorique().then(completerNetatmo); });
   // Ouverture par un partage ou un raccourci : pas de pensée en plein écran (elle viendra à la prochaine ouverture).
   if (!ouvertParPartage && !raccourci) {
     Promise.race([premiereSynchro, new Promise((r) => setTimeout(r, 3000))]).then(penseeDuJour).then(bilanDuDimanche).then(resultatsDefis).then(verifierMedailles).then(livreDuJour);

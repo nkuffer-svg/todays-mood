@@ -307,6 +307,12 @@ ou décoche tous les types dans les Réglages de l'app.
 2. **Gérer les déploiements → Modifier (crayon) → Version : Nouvelle version → Déployer.** L'URL ne change pas.
 3. Rien d'autre à lancer : la colonne `poids_kg` est ajoutée toute seule à droite de l'onglet `Fiches` au premier enregistrement d'une pesée, et le déclencheur des notifications (toutes les 30 minutes) prend la nouvelle règle « La balance » sans réinstallation.
 
+## Mise à jour de la version 9, partie B (To Do)
+
+1. Remplace **tout** le contenu de `Code.gs` par celui du dépôt (`Notifications.gs` ne change pas dans cette partie). Enregistre.
+2. **Gérer les déploiements → Modifier (crayon) → Version : Nouvelle version → Déployer.**
+3. Les onglets `Taches` et `TachesFaites` se créent tout seuls à la première synchronisation : l'app y envoie les 7 tâches de départ.
+
 ## En cas de problème
 
 | Message dans l'app | Que faire |

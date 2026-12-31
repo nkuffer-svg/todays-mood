@@ -101,3 +101,38 @@ export async function photoAffichable(date, champ, lien) {
   await TMDB.ecrire('photos', nouvelle);
   return { url: urlPour(nouvelle), etat: 'envoyee' };
 }
+
+/* ---------- Photo de la fiche pratique d'une tâche To Do (version 9 B) ----------
+   Clé locale « tache:<id> », champ envoyé « tache_<id> » ; le lien Drive est inscrit dans la tâche (colonne photo). */
+const clePhotoTache = (id) => `tache:${id}`;
+
+export async function enregistrerPhotoTache(id, date, fichier, lienActuel) {
+  const blob = await compresser(fichier);
+  const cle = clePhotoTache(id);
+  const ancienne = await TMDB.lire('photos', cle);
+  const remplace = ancienne && ancienne.etat === 'attente'
+    ? ancienne.remplace
+    : idDepuisLien(lienActuel) || (ancienne && ancienne.driveId) || null;
+  await TMDB.enregistrerPhotoLocale({ cle, date, champ: `tache_${id}`, blob, etat: 'attente', remplace, version: Date.now() });
+  liberer(cle);
+}
+
+export async function supprimerPhotoTache(id, lienActuel) {
+  const cle = clePhotoTache(id);
+  const p = await TMDB.lire('photos', cle);
+  const ids = new Set([idDepuisLien(lienActuel), p && p.driveId, p && p.remplace].filter(Boolean));
+  await TMDB.supprimerPhotoLocale(cle, [...ids]);
+  liberer(cle);
+}
+
+export async function photoTacheAffichable(id, lien) {
+  const cle = clePhotoTache(id);
+  const p = await TMDB.lire('photos', cle);
+  const idLien = idDepuisLien(lien);
+  if (p && (p.etat === 'attente' || !idLien || p.driveId === idLien)) return { url: urlPour(p), etat: p.etat };
+  if (!idLien) return null;
+  const rep = await appeler('lirePhoto', { id: idLien });
+  const nouvelle = { cle, date: '9999-12-31', champ: `tache_${id}`, blob: base64VersBlob(rep.donnees, rep.type), etat: 'envoyee', driveId: idLien };
+  await TMDB.ecrire('photos', nouvelle);
+  return { url: urlPour(nouvelle), etat: 'envoyee' };
+}
