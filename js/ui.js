@@ -9,11 +9,25 @@ export function clac() {
   try { navigator.vibrate?.(10); } catch { /* pas de vibreur : sans importance */ }
 }
 
-function ajouter(parent, enfants) {
-  for (const e of enfants.flat(Infinity)) {
-    if (e == null || e === false) continue;
-    parent.append(e instanceof Node ? e : String(e));
+/* Filet de sécurité (version 9) : jamais « null », « undefined » ni « NaN » à l'écran.
+   Les méthodes natives replaceChildren / append / prepend écrivent en toutes lettres un null qu'on leur passe
+   (ex. une ligne absente dans une liste de contenus) : on les enveloppe pour ignorer null, undefined et false,
+   et afficher « — » à la place d'un nombre non fini. */
+const propre = (liste) => liste.flat(Infinity)
+  .filter((e) => e != null && e !== false)
+  .map((e) => (typeof e === 'number' && !Number.isFinite(e) ? '—' : e));
+for (const proto of [Element.prototype, DocumentFragment.prototype]) {
+  for (const nom of ['replaceChildren', 'append', 'prepend']) {
+    const natif = proto[nom];
+    if (!natif || natif.tmPropre) continue;
+    const enveloppe = function (...enfants) { return natif.apply(this, propre(enfants)); };
+    enveloppe.tmPropre = true;
+    proto[nom] = enveloppe;
   }
+}
+
+function ajouter(parent, enfants) {
+  for (const e of propre(enfants)) parent.append(e instanceof Node ? e : String(e));
 }
 
 /** el('button', { class: 'x', onClick: fn, 'aria-pressed': 'true' }, 'Texte', autreNoeud) */
@@ -73,6 +87,10 @@ const TRACES = {
   partager: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/>',
   oeil: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
   pilon: '<ellipse cx="15" cy="9" rx="5.6" ry="4.6" transform="rotate(-45 15 9)"/><path d="M11.3 12.7l-4.6 4.6"/><circle cx="5.4" cy="16.9" r="1.5"/><circle cx="7.1" cy="18.6" r="1.5"/>',
+  cochon: '<ellipse cx="11" cy="13" rx="7.5" ry="5"/><path d="M18.5 11.6h2.2v2.8h-2.2"/><path d="M7.4 8.6 6.4 5.4l3.6 2"/><path d="M7 17.6V20M15 17.6V20"/><circle cx="14.8" cy="11.2" r=".6" fill="currentColor"/><path d="M3.6 12.2c-1.2.1-1.6 1-1 1.8"/>',
+  boeuf: '<path d="M7 9c0 6.2 2 11 5 11s5-4.8 5-11"/><path d="M7 9C4 9 2.5 7 3 4.5c1 2 2.5 2.6 4 2.6M17 9c3 0 4.5-2 4-4.5-1 2-2.5 2.6-4 2.6"/><path d="M7 7.6c1.6-1.6 8.4-1.6 10 0"/><path d="M9.2 16.4c1.6 1 4 1 5.6 0"/><circle cx="9.6" cy="12" r=".6" fill="currentColor"/><circle cx="14.4" cy="12" r=".6" fill="currentColor"/>',
+  poisson: '<path d="M3 12c3-5 9-6.4 14-3l4-3v12l-4-3c-5 3.4-11 2-14-3z"/><circle cx="7.6" cy="11" r=".8" fill="currentColor"/><path d="M11 9.4c.8 1.6.8 3.6 0 5.2"/>',
+  balance: '<rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M8 9.6a4.6 4.6 0 0 1 8 0"/><path d="M12 10.6l1.6-2.4"/>',
   feuille: '<path d="M5 19c0-8.2 5.2-13.3 14-14-.7 8.8-5.8 14-14 14z"/><path d="M5 19l8.5-8.5"/>',
   mediator: '<path d="M12 21c-3.6-3-7-7.9-7-11.8C5 6 8.3 4 12 4s7 2 7 5.2C19 13.1 15.6 18 12 21z"/>',
   flamme: '<path d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.2 2.4-5 3.4-7.9.6 1.6 1.6 2.4 2.6 2.7.2-3.8 1.4-5.8 3.4-7.2-.2 3 1.5 4.6 2.5 6.4.8 1.3 1.1 2.7 1.1 4.2 0 4.3-3 7.4-7 7.4z"/><path d="M12 21c-1.6 0-2.7-1.1-2.7-2.6 0-1.6 1.3-2.4 2-3.9.9 1.4 3.4 2.3 3.4 4.1 0 1.4-1.1 2.4-2.7 2.4z"/>',

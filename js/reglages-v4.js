@@ -224,6 +224,7 @@ export const TYPES_NOTIF = [
   { id: 'bise', nom: 'Bise du matin', quand: '7 h, s’il y a de la bise' },
   { id: 'becane', nom: 'La bécane t’attend', quand: '7 h 30 si la journée s’annonce belle' },
   { id: 'bois', nom: 'Réserve de bois', quand: 'une fois, sous 15 feux' },
+  { id: 'balance', nom: 'La balance', quand: 'dimanche 9 h, si pas de pesée (jamais de chiffre)' },
 ];
 
 export function carteNotifications({ reglagesModifies, appeler }) {

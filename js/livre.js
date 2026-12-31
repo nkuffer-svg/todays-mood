@@ -1,6 +1,8 @@
 /* Livre de bord annuel (version 5 B) : un document Word « Garage vintage » qui résume une année.
    Même méthode que l'export OneNote (js/docx.js, fichier .docx créé sur le téléphone).
    Jamais de contenu de l'onglet Perso (énergie sexuelle, Happy Dicky, My Love) : ces champs ne sont pas lus ici. */
+import { compterRepas } from './repas.js';
+import { reglagesBalance, pesees } from './balance.js';
 import { el } from './ui.js';
 import { ouvrirEcran } from './ecran.js';
 import { depuisTexte, decaler } from './jour.js';
@@ -109,8 +111,7 @@ export function blocsLivre(annee, d) {
   b.push(classement.length
     ? { type: 'tableau', entete: ['Position', 'Chef', 'Repas'], lignes: classement.map(([nom, k], i) => [`P${i + 1}`, nom, ent.format(k)]) }
     : { type: 'meta', texte: 'Aucun repas noté.' });
-  const carni = fiches.filter((f) => f.repas_type === 'carnivore').length;
-  const vege = fiches.filter((f) => f.repas_type === 'vegetarien').length;
+  const { carnivore: carni, vegetarien: vege } = compterRepas(fiches); // carnivore = 4 viandes + anciennes fiches
   if (carni || vege) b.push({ type: 'texte', texte: `Carnivore ${ent.format(carni)} · Végétarien ${ent.format(vege)}` });
 
   /* Who's the Boss ? */
@@ -132,12 +133,33 @@ export function blocsLivre(annee, d) {
     : { type: 'meta', texte: defis.length ? 'Aucun défi réussi cette année — l’an prochain !' : 'Pas de défi cette année.' });
 
   /* Médailles */
-  const toutes = new Map(calculerMedailles(d).map((m) => [m.id, m]));
+  // Les médailles de la balance ne figurent dans le livre que si l'option de partage du poids est activée.
+  const partagePoids = reglagesBalance().partage;
+  const toutes = new Map(calculerMedailles(d).filter((m) => partagePoids || !m.balance).map((m) => [m.id, m]));
   const obtenues = d.medaillesObtenues.filter((m) => String(m.date).startsWith(annee) && toutes.has(m.id)).sort((a, c) => (a.date < c.date ? -1 : 1));
   b.push({ type: 'titre1', texte: 'Les médailles du garage' });
   b.push(obtenues.length
     ? { type: 'tableau', entete: ['Médaille', 'Obtenue le'], lignes: obtenues.map((m) => [toutes.get(m.id).nom, jourCourt(m.date)]) }
     : { type: 'meta', texte: 'Pas de médaille cette année.' });
+
+  /* La balance : seulement avec l'option « Montrer le poids dans le bilan et le livre de bord » */
+  if (partagePoids) {
+    const p = pesees(fiches);
+    if (p.length) {
+      const kg = (v) => `${un.format(Math.round(v * 10) / 10)} kg`;
+      const plusBas = p.reduce((a, x) => (x.kg < a.kg ? x : a));
+      const plusHaut = p.reduce((a, x) => (x.kg > a.kg ? x : a));
+      const ecart = Math.round((p[p.length - 1].kg - p[0].kg) * 10) / 10;
+      b.push({ type: 'titre1', texte: 'La balance' }, { type: 'tableau', lignes: [
+        ['Première pesée', `${jourCourt(p[0].date)} — ${kg(p[0].kg)}`],
+        ['Dernière pesée', `${jourCourt(p[p.length - 1].date)} — ${kg(p[p.length - 1].kg)}`],
+        ['Sur l’année', ecart === 0 ? 'stable' : `${ecart > 0 ? '+' : '−'}${kg(Math.abs(ecart))}`],
+        ['Le plus bas', `${kg(plusBas.kg)} (${jourCourt(plusBas.date)})`],
+        ['Le plus haut', `${kg(plusHaut.kg)} (${jourCourt(plusHaut.date)})`],
+        ['Pesées', String(p.length)],
+      ] });
+    }
+  }
 
   /* Le feu */
   const lignesFeu = [];

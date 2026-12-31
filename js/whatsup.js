@@ -1,6 +1,8 @@
 /* Onglet What's up : cuisine du soir, guitare, feux de poêle / barbecues, moto ou voiture.
    Tous les totaux sont calculés à partir des fiches, jamais stockés.
    ctx (en plus de l'habituel) : fiches() → toutes les fiches locales, cuisiniers, hiver { debut, fin } (« MM-JJ ») */
+import { TYPES_REPAS, compterRepas } from './repas.js';
+import { carteBalance } from './balance.js';
 import { el, svg, icone, carte, segments, clac } from './ui.js';
 import { depuisTexte, decaler } from './jour.js';
 import { plaque } from './series.js';
@@ -109,14 +111,10 @@ function drapeauDamier() {
 function tableauDesChefs(fiches, date) {
   const mois = date.slice(0, 7);
   const parNom = new Map();
-  let carnivore = 0;
-  let vegetarien = 0;
-  for (const f of fiches) {
-    if (!f.date.startsWith(mois)) continue;
-    for (const nom of nomsCuisine(f.cuisine)) parNom.set(nom, (parNom.get(nom) || 0) + 1);
-    if (f.repas_type === 'carnivore') carnivore++;
-    if (f.repas_type === 'vegetarien') vegetarien++;
-  }
+  const duMois = fiches.filter((f) => f.date.startsWith(mois));
+  for (const f of duMois) for (const nom of nomsCuisine(f.cuisine)) parNom.set(nom, (parNom.get(nom) || 0) + 1);
+  // Carnivore = poulet + porc + bœuf + poisson + anciennes fiches « carnivore ».
+  const { carnivore, vegetarien } = compterRepas(duMois);
   const classement = [...parNom.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const nomMois = new Intl.DateTimeFormat('fr-CH', { month: 'long' }).format(depuisTexte(date));
   return el('div', { class: 'panneau-course' },
@@ -152,10 +150,16 @@ function carteCuisine(ctx) {
   }));
 
   let type = ctx.fiche.repas_type ?? null;
-  const TYPES = [
-    { valeur: 'carnivore', libelle: 'Carnivore', icone: 'pilon' },
-    { valeur: 'vegetarien', libelle: 'Végétarien', icone: 'feuille' },
-  ];
+  const TYPES = TYPES_REPAS;
+  const zoneDecompte = el('p', { class: 'decompte-repas' });
+  const majDecompte = async () => {
+    const mois = ctx.fiche.date.slice(0, 7);
+    const duMois = (await ctx.fiches()).filter((f) => f.date.startsWith(mois) && f.date !== ctx.fiche.date).concat([ctx.fiche]);
+    const { parType } = compterRepas(duMois);
+    const morceaux = TYPES.filter((t) => parType[t.valeur]).map((t) => `${t.libelle} ${fmt.format(parType[t.valeur])}`);
+    if (parType.carnivore) morceaux.push(`Carnivore (avant) ${fmt.format(parType.carnivore)}`);
+    zoneDecompte.textContent = morceaux.length ? `Ce mois : ${morceaux.join(' · ')}` : 'Ce mois : aucun repas noté';
+  };
   const tuiles = TYPES.map((t) => el('button', {
     type: 'button', class: 'tuile-visage tuile-repas', 'aria-pressed': String(type === t.valeur), 'aria-label': t.libelle,
     onClick: async () => {
@@ -163,15 +167,18 @@ function carteCuisine(ctx) {
       tuiles.forEach((x, i) => x.setAttribute('aria-pressed', String(type === TYPES[i].valeur)));
       await ctx.modifier('repas_type', type);
       majTableau();
+      majDecompte();
     },
   }, icone(t.icone), el('span', {}, t.libelle)));
 
   majTableau();
+  majDecompte();
   return carte('Who’s the cook ?',
     el('p', { class: 'sous-titre-champ' }, 'Aux fourneaux ce soir'),
     pastilles,
     el('p', { class: 'sous-titre-champ' }, 'Au menu'),
     el('div', { class: 'repas' }, ...tuiles),
+    zoneDecompte,
     zoneTableau);
 }
 
@@ -433,6 +440,7 @@ export function cartesWhatsUp(ctx) {
     carteBoss(ctx),
     carteChien(ctx),
     carteEcran(ctx),
+    carteBalance(ctx),
   ];
 }
 

@@ -114,6 +114,33 @@ export function calculerMedailles(d) {
       return { ...base, cible: c.montant, ...cumul(d.tentations.filter((t) => t.gagnant === 'me' && t.date >= c.debut).map((t) => ({ date: t.date, v: n(t.montant_chf) })), c.montant) };
     })(),
 
+    /* ---------- La balance (version 9) : médailles « balance », jamais montrées hors de l'app sans l'option de partage ---------- */
+    ...(() => {
+      const pesees = fiches.filter((f) => n(f.poids_kg) > 0).map((f) => ({ date: f.date, kg: n(f.poids_kg) })).sort(parDateCroissante);
+      const premiere = pesees[0];
+      const perte = (cible) => {
+        let meilleure = 0;
+        let date = null;
+        for (const p of pesees) {
+          const d = premiere.kg - p.kg;
+          if (d > meilleure) meilleure = d;
+          if (!date && d >= cible - 1e-9) date = p.date;
+        }
+        return { valeur: Math.max(0, meilleure), date };
+      };
+      const objectif = n(d.balanceObjectif) > 0 ? n(d.balanceObjectif) : null;
+      const atteint = objectif ? pesees.find((p) => p.kg <= objectif) : null;
+      return [
+        objectif
+          ? { id: 'balance_objectif', balance: true, nom: 'Objectif atteint', description: 'Atteindre l’objectif de la balance.', icone: 'balance', cible: 1, unite: '', valeur: atteint ? 1 : 0, date: atteint?.date || null }
+          : { id: 'balance_objectif', balance: true, nom: 'Objectif atteint', description: 'Atteindre l’objectif de la balance.', icone: 'balance', cible: 1, unite: '', valeur: 0, date: null, sansObjectif: true, aide: 'Fixe d’abord un objectif' },
+        ...[2, 5, 10].map((k) => ({
+          id: `balance_moins_${k}`, balance: true, nom: `−${k} kg`, description: `Perdre ${k} kg depuis la première pesée.`, icone: 'balance', cible: k, unite: 'kg',
+          ...(premiere ? perte(k) : { valeur: 0, date: null }),
+        })),
+      ];
+    })(),
+
     /* ---------- Médailles secrètes (affichées « ? Secrète » tant qu'elles ne sont pas obtenues) ---------- */
     {
       id: 'secrete_viking', secrete: true, nom: 'Le Viking', description: 'Un barbecue un jour de gel.', icone: 'gril', cible: 1, unite: '',
@@ -139,7 +166,7 @@ const chf = new Intl.NumberFormat('fr-CH', { style: 'currency', currency: 'CHF',
 
 /** « 874 / 1 000 km », « 3 / 7 soirs d'affilée », « 120 / 1 200 CHF ». */
 export function texteProgression(m) {
-  if (m.sansObjectif) return 'Fixe d’abord une cagnotte';
+  if (m.sansObjectif) return m.aide || 'Fixe d’abord une cagnotte';
   if (m.cible === 1) return 'Pas encore';
   if (m.unite === 'CHF') return `${chf.format(Math.min(m.valeur, m.cible))} / ${chf.format(m.cible)}`;
   return `${ent.format(Math.min(m.valeur, m.cible))} / ${ent.format(m.cible)}${m.unite ? ' ' + m.unite : ''}`;

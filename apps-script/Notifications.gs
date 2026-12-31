@@ -16,7 +16,7 @@
    ===================================================================== */
 
 /** Types de notification, du plus prioritaire au moins prioritaire. */
-const NOTIF_PRIORITE = ['love', 'serie', 'defi', 'eau', 'bise', 'becane', 'bois'];
+const NOTIF_PRIORITE = ['love', 'serie', 'defi', 'eau', 'bise', 'becane', 'bois', 'balance'];
 
 const NOTIF_DEFAUTS = { calmeDebut: '21:30', calmeFin: '07:00', max: 4 };
 const ADRESSE_APP_DEFAUT = 'https://nkuffer-svg.github.io/todays-mood/';
@@ -203,6 +203,19 @@ const PHRASES = {
     'Bûches en voie de disparition : {feux} feux. Agis, pilote.',
     'Encore {feux} feux et c’est pull-over à la maison. Réapprovisionne !',
   ],
+  /* LA BALANCE (version 9) : JAMAIS de chiffre (serveurs de Telegram, écran verrouillé). */
+  balance: [
+    'Rendez-vous avec la vérité. Monte sur la balance, lâche.',
+    'La balance t’attend. Elle a affûté ses commentaires.',
+    'Dimanche matin, contrôle technique. La balance a sorti sa blouse.',
+    'Moon est monté sur la balance cette semaine. À ton tour, pilote.',
+    'La balance s’ennuie sur le carrelage. Va lui faire la conversation.',
+    'Pesée hebdomadaire : le verdict ne va pas se donner tout seul.',
+    'Tu peux fuir la balance, mais pas éternellement. Allez, hop.',
+    'Passage au stand obligatoire : pesée du dimanche, pieds nus.',
+    'La balance a préparé une petite phrase pour toi. Va l’écouter.',
+    'Ta balance a envoyé un message : « Je t’attends. » Ambiance.',
+  ],
   love: [
     'Love is in the Air… et toujours pas un mot ?',
     'Le cœur a un message à dicter.',
@@ -259,12 +272,12 @@ const PHRASES = {
 
 const TITRES = {
   eau: 'Quoi dans le goulot ?', defi: 'Défi du mois', defi_victoire: 'Défi réussi !', bise: 'Bise du matin',
-  becane: 'Fangio ou Rossi ?', bois: 'Burn on the fire', love: 'Love is in the Air',
+  becane: 'Fangio ou Rossi ?', bois: 'Burn on the fire', love: 'Love is in the Air', balance: 'La balance',
   serie_guitare: 'Tu grattes ou quoi ?', serie_eau: 'Série en danger', serie_marche: 'Série en danger', serie_journal: 'Série en danger',
 };
 const TAGS = {
   eau: ['droplet'], defi: ['checkered_flag'], defi_victoire: ['trophy'], bise: ['wind_face'], becane: ['motorcycle'],
-  bois: ['wood'], love: ['sparkles'], serie_guitare: ['guitar'], serie_eau: ['droplet'], serie_marche: ['athletic_shoe'], serie_journal: ['notebook'],
+  bois: ['wood'], love: ['sparkles'], balance: ['scales'], serie_guitare: ['guitar'], serie_eau: ['droplet'], serie_marche: ['athletic_shoe'], serie_journal: ['notebook'],
 };
 
 /** Tire une phrase au hasard, sans répéter les 3 dernières de ce type, et remplace les {variables}. */
@@ -575,6 +588,14 @@ const REGLES = {
     const r = reserveBois_(c);
     if (!r) return { ok: false, cle: 'bois', famille: 'bois', onglet: 'whatsup', vars: { feux: 14 } };
     return { ok: r.reste < 15 && !dejaEnvoye_(c, r.cle), cle: r.cle, famille: 'bois', onglet: 'whatsup', vars: { feux: r.reste } };
+  },
+
+  /* LA BALANCE (version 9) : le dimanche à 9 h, si aucune pesée aujourd'hui. Jamais de chiffre dans le texte. */
+  balance: function (c) {
+    const p = c.jour.split('-').map(Number);
+    const dimanche = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay() === 0;
+    const pese = c.fiche.poids_kg !== null && c.fiche.poids_kg !== undefined && c.fiche.poids_kg !== '';
+    return { ok: dimanche && dansCreneau_(c, '09:00', 120) && !pese && !dejaEnvoye_(c, 'balance', c.jour), cle: 'balance', famille: 'balance', onglet: 'whatsup', vars: {} };
   },
 
   /* LOVE IS IN THE AIR : à 13 h, si My Love est encore vide aujourd'hui. Texte discret, rien de personnel. */

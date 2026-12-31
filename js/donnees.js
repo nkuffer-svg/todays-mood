@@ -25,6 +25,8 @@ export const COLONNES = [
   'maison7_temp', 'maison7_hum', 'maison7_co2', 'maison20_temp', 'maison20_hum', 'maison20_co2', 'maison_source',
   'nt8_vent', 'nt8_vent_dir', 'nt16_vent', 'nt16_vent_dir',
   'nt8_temp_ext', 'nt16_temp_ext', 'nt_pluie_jour',
+  // Version 9, partie A : la balance
+  'poids_kg',
 ];
 
 export const LIBELLES = {

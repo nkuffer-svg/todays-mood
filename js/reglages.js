@@ -19,6 +19,8 @@ export const REGLAGES_PARTAGES = [
   'cagnotteNom', 'cagnotteMontant', 'cagnotteDebut',
   'co2Max', 'humMin', 'feuxParStere', 'boisVides',
   'notifTypes', 'notifCalmeDebut', 'notifCalmeFin', 'notifMax', 'adresseApp',
+  // Version 9, partie A : la balance
+  'balanceMin', 'balanceMax', 'balanceObjectif', 'balancePartage',
 ];
 
 const cache = { ...DEFAUTS };

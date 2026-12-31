@@ -301,6 +301,12 @@ pour reconnaître les messages du garage.
 Pour arrêter complètement les notifications : supprime le déclencheur `moteurNotifications` (icône réveil → ⋮ → Supprimer),
 ou décoche tous les types dans les Réglages de l'app.
 
+## Mise à jour de la version 9, partie A (repas, balance)
+
+1. Remplace **tout** le contenu de `Code.gs` dans l'éditeur Apps Script par celui du dépôt, puis fais de même pour `Notifications.gs`. Enregistre (icône disquette).
+2. **Gérer les déploiements → Modifier (crayon) → Version : Nouvelle version → Déployer.** L'URL ne change pas.
+3. Rien d'autre à lancer : la colonne `poids_kg` est ajoutée toute seule à droite de l'onglet `Fiches` au premier enregistrement d'une pesée, et le déclencheur des notifications (toutes les 30 minutes) prend la nouvelle règle « La balance » sans réinstallation.
+
 ## En cas de problème
 
 | Message dans l'app | Que faire |

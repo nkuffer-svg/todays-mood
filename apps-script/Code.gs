@@ -8,7 +8,7 @@
  * et rangé dans les Propriétés du script.
  */
 
-const VERSION = 'v6-1';
+const VERSION = 'v9a-1';
 
 const COLONNES_FICHES = [
   'date', 'modifie_le', 'pensee_id',
@@ -34,6 +34,8 @@ const COLONNES_FICHES = [
   'maison7_temp', 'maison7_hum', 'maison7_co2', 'maison20_temp', 'maison20_hum', 'maison20_co2', 'maison_source',
   'nt8_vent', 'nt8_vent_dir', 'nt16_vent', 'nt16_vent_dir',
   'nt8_temp_ext', 'nt16_temp_ext', 'nt_pluie_jour',
+  // Version 9, partie A : la balance
+  'poids_kg',
 ];
 
 /** Colonnes de texte (les autres sont numériques). */
@@ -90,6 +92,8 @@ const REGLAGES_AUTORISES = [
   'cagnotteNom', 'cagnotteMontant', 'cagnotteDebut',
   'co2Max', 'humMin', 'feuxParStere', 'boisVides',
   'notifTypes', 'notifCalmeDebut', 'notifCalmeFin', 'notifMax', 'adresseApp',
+  // Version 9, partie A : la balance
+  'balanceMin', 'balanceMax', 'balanceObjectif', 'balancePartage',
 ];
 
 const PASTILLES_DEFAUT = ['Job', 'Maison', 'Famille élargie', 'Famille', 'Réflexion', 'Pensée', 'Scène de vie'];

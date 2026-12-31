@@ -3,6 +3,7 @@ import { el, carte, segments, icone } from './ui.js';
 import { LIEU_DEFAUT, seuilsBise } from './meteo.js';
 import { empreinteEnregistree, enregistrerEmpreinte, disponibilite } from './verrou.js';
 import { bornesSaison, libelleSaison } from './whatsup.js';
+import { carteReglagesBalance } from './balance.js';
 import { carteCagnotte, carteDefi, carteNetatmo, carteNotifications } from './reglages-v4.js';
 import { calculerMedailles } from './medailles.js';
 import { jourCourant, decaler, depuisTexte, maintenant, simulationActive, demarrerSimulation, arreterSimulation } from './jour.js';
@@ -495,6 +496,7 @@ export function ouvrirReglages({ synchroComplete, reglagesModifies, categories, 
     carteReports(reglagesModifies),
     carteDefi({ reglagesModifies, aujourdhui: aujourdhui || jourCourant(reglage('bascule')) }),
     carteCagnotte({ reglagesModifies, aujourdhui: aujourdhui || jourCourant(reglage('bascule')) }),
+    carteReglagesBalance({ reglagesModifies }),
     carteNotifications({ reglagesModifies, appeler }),
     carte('Médailles du garage',
       el('p', { class: 'discret' }, 'Médailles débloquées et progression des autres, calculées depuis tes données.'),

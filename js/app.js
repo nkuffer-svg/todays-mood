@@ -27,7 +27,7 @@ import { attendreAucunEcran } from './ecran.js';
 import { afficherPensee, ouvrirFavoris } from './ecran-pensee.js';
 import { ouvrirHistorique } from './ecran-historique.js';
 
-export const VERSION = 'v8b-1';
+export const VERSION = 'v9a-1';
 
 const etat = {
   aujourdhui: null, // jour courant selon l'heure de bascule
@@ -464,6 +464,7 @@ async function donneesCompletes() {
   return {
     fiches, marches, tentations, defis, medaillesObtenues: medailles,
     cagnotte: ctx.cagnotte, reports: ctx.reportsSaisons, objectifEau: ctx.objectifEau, hiver: ctx.hiver,
+    balanceObjectif: reglage('balanceObjectif'),
   };
 }
 

@@ -1,6 +1,8 @@
 /* Bilan du dimanche : la semaine du lundi au dimanche, en un écran.
    S'ouvre tout seul le dimanche à la première ouverture après l'heure du soir (une fois),
    et depuis l'Historique pour n'importe quelle semaine passée. */
+import { compterRepas } from './repas.js';
+import { reglagesBalance, pesees } from './balance.js';
 import { el, svg, icone } from './ui.js';
 import { ouvrirEcran } from './ecran.js';
 import { depuisTexte, decaler, lundiDe, estLeSoir } from './jour.js';
@@ -172,7 +174,7 @@ function blocWhatsUp(jours, parDate) {
   return section('What’s up',
     el('ul', { class: 'bilan-whatsup' },
       ligne('pilon', 'Aux fourneaux', chefs.size ? [...chefs.entries()].sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n} ${c}`).join(' · ') : '—'),
-      ligne('feuille', 'Repas', `Carnivore ${compte('repas_type', 'carnivore')} · Végétarien ${compte('repas_type', 'vegetarien')}`),
+      ligne('feuille', 'Repas', (({ carnivore, vegetarien }) => `Carnivore ${carnivore} · Végétarien ${vegetarien}`)(compterRepas(fs))),
       ligne('mediator', 'Guitare', pluriel(somme('guitare'), 'session')),
       feux || !barbecues ? ligne('flamme', 'Feux de poêle', fmt.format(feux)) : null,
       barbecues ? ligne('gril', 'Barbecues', fmt.format(barbecues)) : null,
@@ -194,6 +196,22 @@ function blocBoss(tentations, lundi, dimanche) {
 function blocDefi(defi, donnees, jusqua) {
   if (!defi) return null;
   return section(`Défi de ${nomMois(defi.mois).split(' ')[0]}`, plaqueDefi(defi, evaluerDefi(defi, donnees, jusqua)));
+}
+
+/* ---------- La balance (seulement avec l'option de partage du poids) ---------- */
+
+function blocBalance(fiches, lundi, dimanche) {
+  if (!reglagesBalance().partage) return null;
+  const p = pesees(fiches);
+  const semaine = p.filter((x) => x.date >= lundi && x.date <= dimanche);
+  if (!semaine.length) return null;
+  const derniere = semaine[semaine.length - 1];
+  const avant = p.filter((x) => x.date < lundi).pop();
+  const kg = (v) => `${new Intl.NumberFormat('fr-CH', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v)} kg`;
+  const ecart = avant ? Math.round((derniere.kg - avant.kg) * 10) / 10 : null;
+  return section('La balance',
+    el('p', { class: 'bilan-revolut' }, el('strong', {}, kg(derniere.kg)),
+      ecart == null ? '' : ecart === 0 ? ' · stable' : ` · ${ecart > 0 ? '+' : '−'}${kg(Math.abs(ecart))} depuis la pesée précédente`));
 }
 
 /* ---------- Médailles ---------- */
@@ -243,6 +261,7 @@ export async function ouvrirBilan({ semaine, aujourdhui, objectifEau, ouvrirVitr
       blocWhatsUp(jours, parDate),
       blocBoss(tentations, lundi, dimanche),
       blocDefi(defi, { fiches, marches, tentations, objectifEau }, jusqua) || '',
+      blocBalance(fiches, lundi, dimanche) || '',
       blocMedailles(medailles, lundi, dimanche, ouvrirVitrine) || '');
   }
   precedente.addEventListener('click', () => { lundi = decaler(lundi, -7); dessiner(); });
